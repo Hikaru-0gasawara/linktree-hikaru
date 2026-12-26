@@ -34,7 +34,7 @@ export function shakeMeter() {
 }
 
 // pixel art: rows of palette letters, '.' is empty
-const ART = {
+export const ART = {
   petal: [['.pp', 'ppP', 'pP.'], { p: '#f9bfd5', P: '#e98db2' }],
   flower: [['.w.w.', 'wwwww', '.wyw.', 'wwwww', '.w.w.', '..g..', '.lg..', '..gl.', '..g..', '..g..'], { w: '#f3eee0', y: '#e8b83a', g: '#3f8f4a', l: '#66b85f' }],
   peach: [['...gg..', '..Og...', '.ooOoo.', 'oooOooo', 'oooOoop', '.ooopp.', '..opp..'], { o: '#ffb38a', O: '#e07a5f', p: '#f2789a', g: '#5fae57' }],
@@ -52,9 +52,16 @@ const ART = {
   jet: [['.dd.', 'dDDd', 'dDdd', '.dd.'], { d: '#3fa9e8', D: '#c4ecff' }],
   wave: [['..www.....', '.wWWww....', 'wWbbbww...', 'Wbbbbbww..', 'bbbbBbbbww', 'bbBbbbbbbb', 'bbbbbbBbbb', 'BbbbbbbbbB', 'bbbBbbbbbb', 'bBbbbbBbbb'], { w: '#ffffff', W: '#bfe6ff', b: '#3d9be0', B: '#2b7cc0' }],
   shard: [['gG', 'Gg'], { g: '#5fae4a', G: '#2f6b2a' }],
+  // the toys (toys.js)
+  ball: [['...yyyy...', '.yywyyyyy.', '.yyywyyyw.', 'yyyywyywyy', 'yyyywyywyY', 'yyyywyywyY', 'yyyywyywYY', '.yywyyywY.', '.ywyyyyYY.', '...YYYY...'], { y: '#d3e34f', Y: '#a5b92b', w: '#fafbe6' }],
+  yarn: [['...lppp...', '.llpPpppp.', '.lpPppPpp.', 'lpPppPppPp', 'pPppPppPpp', 'pppPppPppP', 'ppPppPppPp', '.PppPppPp.', '.ppPppPpp.', '...pPpp...'], { p: '#d9699b', P: '#a83f70', l: '#f5abc9' }],
+  beach: [['...ccoo...', '.ttccooov.', '.ttccoovv.', 'tttccoovvv', 'tttccoovvv', 'tttccoovvv', 'tttccoovvv', '.ttccoovv.', '.ttccooov.', '...ccoo...'], { o: '#f2884b', c: '#fbf1dc', t: '#2fa7a0', v: '#7a5cc4' }],
+  bone: [['.bb.........bb.', 'bbbb.......bbbb', 'bbbbbbbbbbbbbbb', '.bbbbbbbbbbbbB.', 'bbbbBBBBBBBbbbB', 'bbbB.......bbBB', '.BB.........BB.'], { b: '#f4ead2', B: '#cdbb93' }],
+  sword: [['..........aaa.', '.........aAAaa', '........aAAAaa', '.......aAAAaa.', '......aAAAaa..', '......aAAaa...', '.....aAAaa....', '..g.aAAaa.....', '..ggaAaa......', '...ggaa.......', '..rrggg.......', '.rRr..gg......', 'rRr...........', 'gr............'], { a: '#e58a3c', A: '#ffd9a0', g: '#6d5bd0', r: '#5a3426', R: '#8a5640' }],
+  boomerang: [['.kkk........', 'kmmmkk......', 'kwwmmmkk....', '.kwwmmmmk...', '..kkmmmmmk..', '....kkmmmmk.', '......kmmmk.', '......kmmmk.', '.....kmmmk..', '.....kwwmk..', '.....kwwk...', '......kk....'], { m: '#c46a2e', k: '#6b3413', w: '#f3d36b' }],
 };
 const drawn = new Map();
-function draw(name, tint = '') { // tint: another colour for the letter w
+export function draw(name, tint = '') { // tint: another colour for the letter w
   const key = name + tint;
   if (!drawn.has(key)) {
     const [rows, colours] = ART[name], cell = 3, c = document.createElement('canvas'), g = c.getContext('2d');
@@ -103,7 +110,7 @@ function toss(art, x, y, { vx = 0, vy = 0, g = 1400, spin = 0, sway = 0, floor =
 const middle = (c) => { const r = c.el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
 // the body, apart from the walk
 const body = (c, frames, options) => c.el.firstChild.animate(frames, options);
-function hop(c, height, delay = 0) { // `translate` adds to the walk's transform, so nobody loses their way
+export function hop(c, height, delay = 0) { // `translate` adds to the walk's transform, so nobody loses their way
   if (c.air) return;
   c.el.animate([{ translate: '0 0', easing: 'cubic-bezier(.33, .67, .67, 1)' }, { translate: `0 ${-height}px`, easing: 'cubic-bezier(.33, 0, .67, .33)' }, { translate: '0 0' }],
     { duration: 2000 * Math.sqrt(2 * height / 2600), delay });
