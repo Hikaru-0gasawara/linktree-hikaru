@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { STRINGS, resumeUrl } from '../site/i18n.js';
+import { CAST } from '../site/critters.js';
 
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
 const BASE = 'https://hikaru-card.vercel.app/';
@@ -105,7 +106,9 @@ test('deck: Hikaru first, then project cards, then the printed Magic cards, alwa
 test('every image the page, the styles and the critters use exists, and site/img holds nothing else', () => {
   const [css, critters] = ['styles.css', 'critters.js'].map((f) => readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8'));
   const used = new Set([...(html + css + critters).matchAll(/img\/([\w-]+\.(?:webp|jpg))/g)].map((m) => m[1]));
-  assert.deepEqual(readdirSync(new URL('../site/img', import.meta.url)).sort(), [...used].sort());
+  const files = (dir) => readdirSync(new URL(dir, import.meta.url)).sort();
+  assert.deepEqual(files('../site/img'), [...used, 'critters'].sort());
+  assert.deepEqual(files('../site/img/critters'), CAST.map((c) => `${c.img}.webp`).sort());
 });
 
 test('image alt texts are translated', () => {

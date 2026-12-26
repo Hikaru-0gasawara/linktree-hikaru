@@ -550,18 +550,21 @@ html.tcg [data-card="hikaru"] .card.mf::after {
   bottom: calc(var(--ground-h) + env(safe-area-inset-bottom, 0px));
 }
 .critters.up { z-index: 3; } /* one is in hand, or falling: over the cards */
-/* the walk cycle shows one frame, then the other. Both are layers of their own and only opacity changes, so the compositor does it
-   all: no style, layout or paint while they walk */
+/* the walk: a sheet of frames passes behind a window, one frame at a time: 12 to a row, four rows of walk and one for the air. The
+   sheet is a layer of its own and only its transform changes, so the compositor does it all: no style, layout or paint while they walk */
 .critter { position: absolute; left: 0; bottom: 0; will-change: transform; }
-.critter i { position: absolute; inset: 0; will-change: opacity; animation: critter-a var(--stride) step-end infinite; }
-.critter i + i { animation-name: critter-b; }
-.critter.stop i { animation: none; }
-.critter.stop i + i { opacity: 0; }
-@keyframes critter-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
-@keyframes critter-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
-/* a floating one: a slow sway in place of the stride, and it hovers, resting or not */
-.critter.float i { animation: critter-a calc(var(--stride) * 3) step-end infinite, critter-float 1.4s steps(5) infinite alternate; }
-.critter.float i + i { animation-name: critter-b, critter-float; }
+.critter i { position: absolute; overflow: hidden; transform-origin: 50% 100%; } /* it swells and rattles from its feet */
+.critter s {
+  position: absolute; left: 0; top: 0; width: 1200%; height: 500%; background: 0 0 / 100% 100%; will-change: transform, translate;
+  animation: critter-frame calc(var(--cycle) / 4) steps(12) infinite, critter-row var(--cycle) steps(4) infinite;
+}
+@keyframes critter-frame { to { translate: -100% 0; } }
+@keyframes critter-row { to { transform: translateY(-80%); } }
+.critter.air s { transform: translateY(-80%); animation: critter-air .5s steps(12, jump-none) infinite alternate; } /* in the hand, or thrown */
+@keyframes critter-air { to { translate: calc(-100% * 11 / 12) 0; } }
+.critter.stop s { animation-play-state: paused; }
+/* a floating one hovers, resting or not */
+.critter.float i { animation: critter-float 1.4s steps(5) infinite alternate; }
 @keyframes critter-float { from { translate: 0 -5px; } to { translate: 0 -10px; } }
 html[data-critter] { cursor: grab; }
 html[data-critter="held"] * { cursor: grabbing !important; }
@@ -570,7 +573,6 @@ html[data-critter="held"] * { cursor: grabbing !important; }
 .bits b, .critter b { position: absolute; }
 .bits .night { position: absolute; inset: 0; }
 .bits b { left: 0; top: 0; font: 700 20px/1 sans-serif; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
-.critter i { transform-origin: 50% 100%; } /* it swells and rattles from its feet */
 /* the name over the critter under the pointer; critters.js places it */
 .critter-name {
   position: fixed; z-index: 3; left: 0; top: 0; padding: 2px 8px; pointer-events: none; white-space: nowrap;

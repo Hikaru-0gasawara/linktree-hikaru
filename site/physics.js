@@ -25,10 +25,11 @@ export function pendulum(hx, hy) {
 
 // the whole flight, one frame every 1/60 s, until the critter is on its feet: gravity, the window's edges, bounces that cost speed
 // and turn some of it into roll, then a slide while it gets up. `feet`: a cat, which rights itself on the way down. `float`: it
-// hardly weighs anything, so the air slows the throw, turns it upright and lets it sink gently
+// hardly weighs anything, so the air slows the throw, turns it upright and lets it sink gently.
+// q: how flat the body is, on a spring: over 0 squashed by a knock, under 0 drawn out by speed or by a wall; ry: half its height as it is turned
 export function flight({ x, y, a, w, h, feet = false, float = false }, { vx, vy, va }, { width, floor }) {
   const frames = [{ x, y, a }], upright = () => Math.round(a / 360) * 360;
-  let down = false;
+  let down = false, q = 0, qv = 0;
   for (let i = 0; i < 900; i++) {
     if (down) {
       vx -= Math.sign(vx) * Math.min(Math.abs(vx), (float ? 300 : 1500) * DT);
@@ -43,21 +44,24 @@ export function flight({ x, y, a, w, h, feet = false, float = false }, { vx, vy,
     }
     x += vx * DT; a += va * DT;
     const s = Math.abs(Math.sin(a / DEG)), c = Math.abs(Math.cos(a / DEG)), rx = (w * c + h * s) / 2, ry = (w * s + h * c) / 2; // half the turned body
-    if ((x < rx && vx < 0) || (x > width - rx && vx > 0)) { vx *= -0.6; va *= -0.6; }
+    if ((x < rx && vx < 0) || (x > width - rx && vx > 0)) { qv -= Math.min(Math.abs(vx), 1500) * 0.003; vx *= -0.6; va *= -0.6; }
     x = clamp(x, rx, width - rx);
     if (down) {
       y = floor - ry;
-      if (!vx && Math.abs(upright() - a) < 0.5 && Math.abs(va) < 10) break;
+      if (!vx && Math.abs(upright() - a) < 0.5 && Math.abs(va) < 10 && Math.abs(q) < 0.01) break;
     } else {
       y += vy * DT;
       if (y < ry && vy < 0) { y = ry; vy *= -0.4; }
       if (y > floor - ry) {
         y = floor - ry;
+        qv += Math.min(vy, 2000) * 0.006;
         if (vy < 240) down = true;
         else { vy *= -0.4; vx *= 0.8; va = va * 0.5 + vx / ry * DEG * 0.3; }
       }
     }
-    frames.push({ x, y, a });
+    qv += ((down ? 0 : -Math.min(Math.abs(vy) / 2400, 1) * 0.1) - q) * 600 * DT - qv * 18 * DT;
+    q = clamp(q + qv * DT, -0.15, 0.3);
+    frames.push({ x, y, a, q, ry });
   }
   frames.push({ x: clamp(x, w / 2, width - w / 2), y: floor - h / 2, a: upright() });
   return frames;

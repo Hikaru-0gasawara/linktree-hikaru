@@ -101,8 +101,8 @@ function toss(art, x, y, { vx = 0, vy = 0, g = 1400, spin = 0, sway = 0, floor =
 }
 
 const middle = (c) => { const r = c.el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
-// the body, apart from the walk: both frames move together
-const body = (c, frames, options) => { for (const f of c.el.querySelectorAll('i')) f.animate(frames, options); };
+// the body, apart from the walk
+const body = (c, frames, options) => c.el.firstChild.animate(frames, options);
 function hop(c, height, delay = 0) { // `translate` adds to the walk's transform, so nobody loses their way
   if (c.air) return;
   c.el.animate([{ translate: '0 0', easing: 'cubic-bezier(.33, .67, .67, 1)' }, { translate: `0 ${-height}px`, easing: 'cubic-bezier(.33, 0, .67, .33)' }, { translate: '0 0' }],

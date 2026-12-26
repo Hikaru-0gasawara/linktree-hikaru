@@ -24,8 +24,9 @@ runtime dependencies. Live at https://hikaru-card.vercel.app/.
 - **Critters**: Hikaru's five cats and three dogs, in their real order of size, and eight pixel characters walk along the
   ground in both modes (`critters.js`, `design/critters`). The pointer over one, or a tap, stops it and shows its
   name. Dragged, it hangs from the pointer; let go, it flies off with the hand's speed and spin, bounces off the window's edges
-  and gets up, the cats land on their feet and Darkrai floats down (`physics.js`). Shaken, each does a trick of its own: snow,
-  coins, a wave, an explosion (`tricks.js`).
+  and gets up, stretching with the speed and flattening with each knock; each has
+  frames of its own for the air, the cats land on their feet and Darkrai floats down (`physics.js`). Shaken, each does a trick
+  of its own: snow, coins, a wave, an explosion (`tricks.js`).
 - **Accessibility**: real links and buttons, alt text in all three languages for every card image, and reduced-motion support:
   when the system asks for less motion (on Windows, "Animation effects" off), nothing tilts, swings, lifts or glides. The
   language scramble stays, because the letters change in place.

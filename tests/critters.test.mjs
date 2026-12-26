@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHEET, CAST } from '../site/critters.js';
+import { CAST } from '../site/critters.js';
 import { TRICKS, shakeMeter } from '../site/tricks.js';
 
 const by = (trick) => CAST.find((c) => c.trick === trick); // two of them are called Hana
@@ -17,17 +17,14 @@ test('the pets keep their real order of size', () => {
   assert.ok(sakura < kana && kana < momo && momo < sansao && sansao < yuki && yuki < labrador && yuki < ryo);
 });
 
-test('the sheet holds every critter, at twice the page size, whole at .8 on a phone, none taller than its lane', () => {
-  let y = 0;
-  for (const c of [...CAST].sort((a, b) => a.y - b.y)) {
-    assert.equal(c.y, y, c.name);
-    assert.ok(c.w * 2 <= SHEET.w && c.h <= 70 && [c.w, c.h, c.y].every((v) => v % 5 === 0), c.name);
-    y += c.h;
+test('every sheet holds 48 frames of walk and 12 of air, at twice the page size with 10px over the head, whole at .8 on a phone, none taller than its lane', () => {
+  assert.equal(new Set(CAST.map((c) => c.img)).size, 16);
+  for (const c of CAST) {
+    assert.ok(c.h <= 70 && c.stride > 0 && [c.w, c.h, c.side].every((v) => v % 5 === 0), c.img);
+    const f = readFileSync(new URL(`../site/img/critters/${c.img}.webp`, import.meta.url)); // WebP VP8X header: 24-bit width and height, minus one
+    assert.equal(f.toString('latin1', 12, 16), 'VP8X');
+    assert.deepEqual([f.readUIntLE(24, 3) + 1, f.readUIntLE(27, 3) + 1], [(c.w + c.side * 2) * 2 * 12, (c.h + 10) * 2 * 5], c.img);
   }
-  assert.equal(y, SHEET.h);
-  const f = readFileSync(new URL(`../site${SHEET.src}`, import.meta.url)); // WebP VP8X header: 24-bit width and height, minus one
-  assert.equal(f.toString('latin1', 12, 16), 'VP8X');
-  assert.deepEqual([f.readUIntLE(24, 3) + 1, f.readUIntLE(27, 3) + 1], [SHEET.w * 2, SHEET.h * 2]);
 });
 
 test('every critter has a trick of its own', () => {

@@ -60,3 +60,11 @@ test('flight: what floats sinks slowly, turns upright in the air and still ends 
     assert.ok(last.y === 1400 - 65 / 2 && Math.abs(last.a % 360) === 0 && Math.hypot(last.x - q.x, last.y - q.y) < 2, JSON.stringify([q, last]));
   }
 });
+
+test('flight: the body gives way to a knock, harder to a harder one, draws out in a fall, and ends in its own shape', () => {
+  const most = (y) => Math.max(...flight({ ...dog, y }, rest, room).map((p) => p.q ?? 0));
+  assert.ok(most(650) < most(300) && most(300) > 0.08 && most(-2000) <= 0.3, [most(650), most(300), most(-2000)]);
+  const f = flight({ ...dog, y: 100 }, rest, room);
+  assert.ok(Math.min(...f.map((p) => p.q ?? 0)) < -0.03);
+  assert.ok(Math.abs(f.at(-2).q) < 0.01 && f.at(-1).q === undefined);
+});
