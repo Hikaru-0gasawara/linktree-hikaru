@@ -34,8 +34,8 @@ The way of browsing where each card is a 3D object you turn, flip and leaf throu
 _Avoid_: Card mode, 3D mode
 
 **Plain mode**:
-The scrolling way of browsing, one card per gesture, the default on touch screens.
-_Avoid_: Scroll mode, mobile mode
+The way of browsing as one continuous page that scrolls freely, the default on touch screens.
+_Avoid_: Scroll mode, mobile mode, slideshow
 
 **Magic frame**:
 The Magic: The Gathering–style front of Hikaru's card and of every project card, present and future, in TCG mode: a full-art card, its art running to every edge, with the name, type line and text on solid plates, the mana cost at the end of the name bar and a black collector strip. The card keeps all of its content.
@@ -54,5 +54,17 @@ The Magic colors (white, blue, black, red, green, or colorless artifact) a card'
 _Avoid_: Theme color, palette
 
 **Arrival animation**:
-The motion a card plays in plain mode each time it comes on screen, from either direction.
+The motion that opens a card's content in plain mode, driven by how far the card has scrolled up the screen.
 _Avoid_: Entrance (only the first load), assembly (the project cards' kind of arrival animation)
+
+**Thread**:
+The four corners that frame one picture at a time in plain mode, flying from Hikaru's photo to each project and on to the printed cards.
+_Avoid_: Cursor, viewfinder, frame (the Magic frame)
+
+**Ribbon**:
+The bundle of light threads that weaves down behind the page in plain mode, passing behind each project's picture in its colour. It moves with the scroll and is still when the page is.
+_Avoid_: Wave, background animation
+
+**Calm**:
+Plain mode without its scroll motion, the starting state where the system asks for reduced motion; the Animações button leaves it.
+_Avoid_: Static mode, reduced mode
