@@ -561,6 +561,11 @@ html.tcg [data-card="hikaru"] .card.mf::after {
 @keyframes critter-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
 html[data-critter] { cursor: grab; }
 html[data-critter="held"] * { cursor: grabbing !important; }
+/* what a shaken critter throws about (tricks.js), over everything; the vines hang on the critter itself */
+.bits { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.bits b, .critter b { position: absolute; }
+.bits b { left: 0; top: 0; font: 700 20px/1 sans-serif; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
+.critter i { transform-origin: 50% 100%; } /* it swells and rattles from its feet */
 /* the name over the critter under the pointer; critters.js places it */
 .critter-name {
   position: fixed; z-index: 3; left: 0; top: 0; padding: 2px 8px; pointer-events: none; white-space: nowrap;

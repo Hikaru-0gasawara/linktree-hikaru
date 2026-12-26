@@ -1,22 +1,25 @@
+import { pendulum, flight } from './physics.js';
+import { TRICKS, shakeMeter } from './tricks.js';
+
 // The walkers on the ground, in both modes: Hikaru's three dogs and five cats, in their real order of size, then the page's older
 // pixel characters. Side view, facing right, 2 walk frames side by side in one image at twice the page size
 // (design/critters/README.md). Sizes are page pixels, all multiples of 5: --crit (styles.css) draws them at .8 on a phone,
 // still in whole pixels
 export const SHEET = { src: '/img/critters.webp', w: 190, h: 635 };
-// front to back: the small cats walk in front, so a dog never hides them
+// trick: what a shake sets off (tricks.js); feet: a cat, which lands on them. Front to back: the small cats walk in front, so a dog never hides them
 export const CAST = [
-  { name: 'Sakura', w: 50, h: 40, y: 385 }, // the smallest: a densely striped tabby
-  { name: 'Kana', w: 50, h: 45, y: 110 }, // the tabby; Hana's twin, the same size
-  { name: 'Hana', w: 50, h: 45, y: 155 }, // the tabby with white patches
-  { name: 'Momo', w: 55, h: 50, y: 60 }, // the female Siamese: four white paws, and white round her neck like a scarf
-  { name: 'Sansão', w: 60, h: 55, y: 200 }, // the male Siamese, the biggest cat: the whole face black
-  { name: 'Yuki', w: 70, h: 60, y: 0 }, // the golden
-  { name: 'Hana', w: 95, h: 65, y: 255 }, // the black Labrador, bigger than the golden; she shares the cat's name
-  { name: 'Ryo', w: 85, h: 65, y: 320 }, // the Akita
-  { name: 'Toph', w: 35, h: 55, y: 425 },
-  { name: 'Bulbasaur', w: 50, h: 40, y: 480 },
-  { name: 'Steve', w: 30, h: 55, y: 520 },
-  { name: 'Creeper', w: 30, h: 60, y: 575 },
+  { name: 'Sakura', w: 50, h: 40, y: 385, trick: 'petals', feet: true }, // the smallest: a densely striped tabby
+  { name: 'Kana', w: 50, h: 45, y: 110, trick: 'letters', feet: true }, // the tabby; Hana's twin, the same size
+  { name: 'Hana', w: 50, h: 45, y: 155, trick: 'flowers', feet: true }, // the tabby with white patches
+  { name: 'Momo', w: 55, h: 50, y: 60, trick: 'peaches', feet: true }, // the female Siamese: four white paws, and white round her neck like a scarf
+  { name: 'Sansão', w: 60, h: 55, y: 200, trick: 'giant', feet: true }, // the male Siamese, the biggest cat: the whole face black
+  { name: 'Yuki', w: 70, h: 60, y: 0, trick: 'snow' }, // the golden
+  { name: 'Hana', w: 95, h: 65, y: 255, trick: 'splash' }, // the black Labrador, bigger than the golden; she shares the cat's name
+  { name: 'Ryo', w: 85, h: 65, y: 320, trick: 'coins' }, // the Akita
+  { name: 'Toph', w: 35, h: 55, y: 425, trick: 'quake' },
+  { name: 'Bulbasaur', w: 50, h: 40, y: 480, trick: 'vines' },
+  { name: 'Steve', w: 30, h: 55, y: 520, trick: 'blocks' },
+  { name: 'Creeper', w: 30, h: 60, y: 575, trick: 'blast' },
 ];
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -36,13 +39,13 @@ export function initCritters(container) {
       el.append(frame);
     }
     container.prepend(el); // the first in the cast walks in front
-    const w = el.offsetWidth;
-    return { el, name: s.name, w, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), y: 0, dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false };
+    const w = el.offsetWidth, h = el.offsetHeight;
+    return { el, name: s.name, trick: s.trick, feet: s.feet, w, h, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false, busy: false };
   });
 
   // each stretch of a walk is one Web Animation of transform, which the compositor runs off the main thread. JS only picks the
   // next stretch when one ends, and a stretch ends only where the critter turns or rests, so the hand-over never shows
-  const pose = (x, dir, y = 0) => `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scaleX(${dir})`;
+  const pose = (x, dir, y = 0, a = 0) => `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) rotate(${a.toFixed(2)}deg) scaleX(${dir})`;
   const xOf = (c) => new DOMMatrix(getComputedStyle(c.el).transform).m41;
   function play(c, frames, duration) {
     const before = c.walk;
@@ -82,7 +85,7 @@ export function initCritters(container) {
   container.after(tag);
   let named = null, fade = 0;
   function place(c) {
-    const r = c.el.getBoundingClientRect(), half = tag.offsetWidth / 2 + 4;
+    const r = c.el.firstChild.getBoundingClientRect(), half = tag.offsetWidth / 2 + 4; // the frame, not the critter: Sansão grows
     tag.style.transform = `translate(${Math.min(Math.max(r.left + r.width / 2, half), innerWidth - half).toFixed(1)}px, ${Math.max(r.top - 4, 24).toFixed(1)}px) translate(-50%, -100%)`;
   }
   function show(c) {
@@ -109,16 +112,18 @@ export function initCritters(container) {
     show((free && walkers.find((c) => { const r = c.el.getBoundingClientRect(); return !c.air && x >= r.left - near && x <= r.right + near && y >= r.top - near; })) || null);
   }
 
-  // press and drag picks the critter up, legs still going; let go and it falls back to the ground
-  let grab = null, dragged = false; // grab: { c, px, py, top, x }, from the press to the release
+  // press and drag picks the critter up, legs still going: it hangs from the point that was pressed. Let go and it flies off with
+  // the speed and the spin of the hand (physics.js)
+  let grab = null, dragged = false; // grab: { c, px, py, shaken } from the press; { hx, hy, gx, gy, hang, last, trail } once it is off the ground
+  const ground = () => container.getBoundingClientRect().bottom;
+  const inAir = (c, { x, y, a }, floor) => pose(x - c.w / 2, c.dir, y - (floor - c.h / 2), a); // from the body's centre
   function lift(c) {
     c.x = xOf(c);
     c.walk?.cancel(); clearTimeout(c.timer);
-    c.due = false; c.air = dragged = true;
+    c.due = false; c.air = true;
     c.el.classList.remove('stop');
     c.el.style.zIndex = 1;
     container.classList.add('up');
-    root.setAttribute('data-critter', 'held');
   }
   function land(c) {
     c.air = false;
@@ -126,16 +131,54 @@ export function initCritters(container) {
     container.classList.toggle('up', walkers.some((o) => o.air));
     next(c);
   }
-  function drop(c) {
-    show(null);
-    const down = pose(c.x, c.dir), t = Math.sqrt(-2 * c.y / 2600) * 1000; // free fall, at 2600 px/s²
-    const fall = 'cubic-bezier(.33, 0, .67, .33)', rise = 'cubic-bezier(.33, .67, .67, 1)';
-    // then one small bounce, 6% of the height, which takes 49% of the fall's time
-    play(c, [
-      { transform: pose(c.x, c.dir, c.y), easing: fall }, { transform: down, easing: rise, offset: 0.671 },
-      { transform: pose(c.x, c.dir, c.y * 0.06), easing: fall, offset: 0.836 }, { transform: down },
-    ], t * 1.49);
-    c.walk.onfinish = () => land(c);
+  function fly(c, from, v) {
+    if (named === c) show(null);
+    const floor = ground(), frames = flight({ ...from, w: c.w, h: c.h, feet: c.feet }, v, { width: innerWidth, floor }), last = frames.at(-1);
+    c.x = snap(last.x - c.w / 2);
+    last.x = c.x + c.w / 2;
+    play(c, frames.map((f) => ({ transform: inAir(c, f, floor) })), (frames.length - 1) * 1000 / 60);
+    c.walk.onfinish = () => {
+      if (Math.abs(v.vx) > 200) c.dir = Math.sign(v.vx); // it runs on the way it was thrown
+      land(c);
+    };
+  }
+  function carry(now) { // every frame while one is in hand
+    if (!grab?.hang) return;
+    const { c, hx, hy, gx, gy, hang, trail } = grab, floor = ground();
+    const a = hang(hx, hy, Math.max(now - grab.last, 0) / 1000), sin = Math.sin(a * Math.PI / 180), cos = Math.cos(a * Math.PI / 180);
+    grab.last = now;
+    const at = { t: now, x: Math.min(Math.max(hx - gx * cos + gy * sin, 0), innerWidth), y: Math.min(Math.max(hy - gx * sin - gy * cos, 0), floor - c.h / 2), a };
+    trail.push(at);
+    while (trail.length > 2 && now - trail[1].t > 300) trail.shift();
+    c.el.style.transform = inAir(c, at, floor);
+    place(c);
+    requestAnimationFrame(carry);
+  }
+  function thrown({ trail }) { // the hand's speed over the last 70 ms; the spin over 300, so a whirl spins it and a straight throw only tips it
+    const to = trail.at(-1), ago = (ms) => trail.findLast((p) => to.t - p.t >= ms) ?? trail[0];
+    const from = ago(70), secs = (to.t - from.t) / 1000 || 1, vx = (to.x - from.x) / secs, vy = (to.y - from.y) / secs;
+    const k = Math.min(1, 3500 / (Math.hypot(vx, vy) || 1));
+    return { vx: vx * k, vy: vy * k, va: Math.min(Math.max((to.a - ago(300).a) / 0.3, -1800), 1800) };
+  }
+  // shaken in the hand, each does its own trick, one at a time
+  const stage = {
+    all: walkers,
+    retag(c) { if (named === c) place(c); },
+    away(c) {
+      if (grab?.c === c) grab = null;
+      lift(c);
+      if (named === c) show(null);
+      c.el.style.visibility = 'hidden';
+    },
+    back(c) {
+      c.el.style.visibility = '';
+      fly(c, { x: c.x + c.w / 2, y: -c.h, a: 0 }, { vx: 0, vy: 0, va: 0 });
+    },
+  };
+  function shake(c) {
+    if (c.busy) return;
+    c.busy = true;
+    setTimeout(() => { c.busy = false; }, TRICKS[c.trick](c, { ...stage, floor: ground() }));
   }
   // all in the capture phase: while a critter is in hand, the deck and the pager never see the pointer
   addEventListener('pointerdown', (e) => {
@@ -144,7 +187,7 @@ export function initCritters(container) {
     point(e);
     if (!named) return;
     e.stopPropagation();
-    grab = { c: named, px: e.clientX, py: e.clientY, top: named.el.getBoundingClientRect().top, x: 0 };
+    grab = { c: named, px: e.clientX, py: e.clientY, shaken: shakeMeter() };
   }, true);
   for (const type of ['touchstart', 'mousedown']) { // no native scroll, no text selection
     addEventListener(type, (e) => { if (grab) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
@@ -154,22 +197,26 @@ export function initCritters(container) {
     if (!e.isPrimary) return;
     if (!e.buttons) { release(e); return; } // let go outside the window
     e.stopPropagation();
-    const { c } = grab, dx = e.clientX - grab.px, dy = e.clientY - grab.py;
+    const { c, px: x0, py: y0 } = grab;
     if (!c.air) {
-      if (Math.hypot(dx, dy) < 4) return; // still a tap
+      if (Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return; // still a tap
+      const r = c.el.getBoundingClientRect();
       lift(c);
-      grab.x = c.x;
+      dragged = true;
+      root.setAttribute('data-critter', 'held');
+      const now = performance.now(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      Object.assign(grab, { gx: x0 - x, gy: y0 - y, hang: pendulum(x0, y0), last: now, trail: [{ t: now, x, y, a: 0 }] });
+      requestAnimationFrame(carry);
     }
-    c.x = snap(Math.min(Math.max(grab.x + dx, 0), Math.max(0, innerWidth - c.w)));
-    c.y = snap(Math.min(Math.max(dy, -grab.top), 0));
-    c.el.style.transform = pose(c.x, c.dir, c.y);
-    place(c);
+    grab.hx = e.clientX;
+    grab.hy = e.clientY;
+    if (grab.shaken(e.clientX, e.clientY, e.timeStamp)) shake(c);
   }, true);
   function release(e) {
     if (!grab || !e.isPrimary) return;
-    const { c } = grab;
+    const { c, trail } = grab, v = c.air && thrown(grab);
     grab = null;
-    if (c.air) drop(c);
+    if (c.air) fly(c, trail.at(-1), v);
     else if (e.pointerType !== 'mouse') fade = setTimeout(show, 2000, null); // a finger leaves no hover: the name goes by itself
   }
   addEventListener('pointerup', release, true);
@@ -181,6 +228,7 @@ export function initCritters(container) {
   addEventListener('resize', () => { grab = null; show(null); walkers.forEach((c) => {
     c.x = snap(xOf(c));
     c.w = c.el.offsetWidth;
+    c.h = c.el.offsetHeight;
     c.walk?.cancel(); clearTimeout(c.timer);
     land(c);
   }); });
