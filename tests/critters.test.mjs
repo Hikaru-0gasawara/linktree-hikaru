@@ -2,13 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CAST } from '../site/critters.js';
-import { TRICKS, shakeMeter } from '../site/tricks.js';
+import { TRICKS, ART, shakeMeter } from '../site/tricks.js';
+import { TOYS } from '../site/toys.js';
 
 const by = (trick) => CAST.find((c) => c.trick === trick); // two of them are called Hana
 
 test('the cast: Hikaru\'s five cats and three dogs, and the eight characters', () => {
   assert.deepEqual(CAST.map((c) => c.name).sort(), ['Bulbasaur', 'Creeper', 'Darkrai', 'Hana', 'Hana', 'Kana', 'Momo', 'Mudkip', 'Piplup', 'Ryo', 'Sakura', 'Sansão', 'Steve', 'Toph', 'Totodile', 'Yuki']);
   assert.deepEqual(CAST.filter((c) => c.feet).map((c) => c.name).sort(), ['Hana', 'Kana', 'Momo', 'Sakura', 'Sansão']); // the cats
+});
+
+test('a phone shows the eight pets, Totodile and Darkrai, with a ball and a ball of yarn', () => {
+  assert.deepEqual(CAST.filter((c) => !c.pc).map((c) => c.img).sort(), ['darkrai', 'hana', 'kana', 'lab', 'momo', 'ryo', 'sakura', 'sansao', 'totodile', 'yuki']);
+  assert.deepEqual(TOYS.filter((t) => !t.pc).map((t) => t.art), ['ball', 'yarn']);
+  assert.match(readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8'), /@media \(max-width: 599px\), \(max-height: 499px\) \{ \.critter\.pc \{ display: none; \} \}/);
+});
+
+test('every toy is drawn, and everybody has a toy that is there when they are', () => {
+  for (const t of TOYS) {
+    const [rows, colours] = ART[t.art];
+    assert.ok(rows.every((r) => r.length === rows[0].length && [...r].every((k) => k === '.' || colours[k])), t.art);
+    assert.ok(t.likes.every((img) => CAST.some((c) => c.img === img)), t.art);
+  }
+  for (const c of CAST) assert.ok(TOYS.some((t) => t.likes.includes(c.img) && (c.pc || !t.pc)), c.img);
 });
 
 test('the pets keep their real order of size', () => {

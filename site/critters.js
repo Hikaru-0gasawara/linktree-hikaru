@@ -1,5 +1,6 @@
 import { pendulum, flight } from './physics.js';
 import { TRICKS, shakeMeter } from './tricks.js';
+import { initToys } from './toys.js';
 
 // The walkers on the ground, in both modes: Hikaru's three dogs and five cats, in their real order of size, and the characters
 // from the pictures he supplied. Side view, facing right. Each has a sheet in img/critters at twice the page size, 12 frames to a row: four
@@ -8,20 +9,21 @@ import { TRICKS, shakeMeter } from './tricks.js';
 // side: how much wider each frame is than the body on either side, for legs and tails stretched in the air.
 // stride: how far it goes in one round of the walk, so that the paws do not slide
 // trick: what a shake sets off (tricks.js); feet: a cat, which lands on them; float: it hovers and sinks slowly (physics.js).
+// pc: not on a phone, where sixteen are a crowd (styles.css hides it, so its drawing is never fetched)
 // Front to back: the small ones walk in front, so a dog never hides them
 export const CAST = [
   { name: 'Sakura', img: 'sakura', w: 45, h: 40, side: 10, stride: 27, trick: 'petals', feet: true }, // the smallest cat: a densely striped tabby
-  { name: 'Piplup', img: 'piplup', w: 30, h: 40, side: 5, stride: 13, trick: 'bubbles' },
+  { name: 'Piplup', img: 'piplup', w: 30, h: 40, side: 5, stride: 13, trick: 'bubbles', pc: true },
   { name: 'Kana', img: 'kana', w: 55, h: 45, side: 10, stride: 24, trick: 'letters', feet: true }, // the tabby; Hana's twin, the same size
   { name: 'Hana', img: 'hana', w: 50, h: 45, side: 10, stride: 26, trick: 'flowers', feet: true }, // the tabby with white patches
-  { name: 'Bulbasaur', img: 'bulbasaur', w: 45, h: 40, side: 5, stride: 13, trick: 'vines' },
-  { name: 'Mudkip', img: 'mudkip', w: 50, h: 45, side: 5, stride: 12, trick: 'wave' },
+  { name: 'Bulbasaur', img: 'bulbasaur', w: 45, h: 40, side: 5, stride: 13, trick: 'vines', pc: true },
+  { name: 'Mudkip', img: 'mudkip', w: 50, h: 45, side: 5, stride: 12, trick: 'wave', pc: true },
   { name: 'Momo', img: 'momo', w: 55, h: 50, side: 15, stride: 26, trick: 'peaches', feet: true }, // the female Siamese: four white paws, and white round her neck like a scarf
   { name: 'Totodile', img: 'totodile', w: 45, h: 50, side: 5, stride: 17, trick: 'jet' },
   { name: 'Sansão', img: 'sansao', w: 60, h: 55, side: 15, stride: 30, trick: 'giant', feet: true }, // the male Siamese, the biggest cat: the whole face black
-  { name: 'Toph', img: 'toph', w: 35, h: 55, side: 0, stride: 17, trick: 'quake' },
-  { name: 'Steve', img: 'steve', w: 40, h: 55, side: 0, stride: 26, trick: 'blocks' },
-  { name: 'Creeper', img: 'creeper', w: 55, h: 60, side: 0, stride: 11, trick: 'blast' },
+  { name: 'Toph', img: 'toph', w: 35, h: 55, side: 0, stride: 17, trick: 'quake', pc: true },
+  { name: 'Steve', img: 'steve', w: 40, h: 55, side: 0, stride: 26, trick: 'blocks', pc: true },
+  { name: 'Creeper', img: 'creeper', w: 55, h: 60, side: 0, stride: 11, trick: 'blast', pc: true },
   { name: 'Yuki', img: 'yuki', w: 70, h: 60, side: 5, stride: 32, trick: 'snow' }, // the golden
   { name: 'Darkrai', img: 'darkrai', w: 55, h: 60, side: 0, stride: 40, trick: 'night', float: true },
   { name: 'Hana', img: 'lab', w: 95, h: 65, side: 10, stride: 40, trick: 'splash' }, // the black Labrador, bigger than the golden; she shares the cat's name
@@ -38,7 +40,7 @@ export function initCritters(container) {
     // px a second: a pixel every 3 or 2 frames of a 60 Hz screen, so the steps are even. Long legs take the quick one, short legs the slow one
     const speed = s.stride > 28 ? 30 : s.stride < 15 ? 20 : Math.random() < 0.5 ? 20 : 30;
     const el = document.createElement('div');
-    el.className = s.float ? 'critter float' : 'critter';
+    el.className = `critter${s.float ? ' float' : ''}${s.pc ? ' pc' : ''}`;
     el.style.cssText = `width:${px(s.w)};height:${px(s.h)};--cycle:${(s.stride / speed).toFixed(2)}s`;
     const frame = document.createElement('i'), sheet = document.createElement('s'); // a window, and the frames that pass behind it (styles.css)
     sheet.style.backgroundImage = `url(/img/critters/${s.img}.webp)`;
@@ -47,19 +49,34 @@ export function initCritters(container) {
     el.append(frame);
     container.prepend(el); // the first in the cast walks in front
     const w = el.offsetWidth, h = el.offsetHeight;
-    return { el, name: s.name, trick: s.trick, feet: s.feet, float: s.float, w, h, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false, busy: false };
+    return { el, name: s.name, img: s.img, trick: s.trick, feet: s.feet, float: s.float, w, h, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false, busy: false };
   });
+
+  const all = () => walkers.filter((c) => c.w); // the ones on the page
 
   // each stretch of a walk is one Web Animation of transform, which the compositor runs off the main thread. JS only picks the
   // next stretch when one ends, and a stretch ends only where the critter turns or rests, so the hand-over never shows
   const pose = (x, dir, y = 0, a = 0, q = 0) => `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scale(${(1 + q).toFixed(3)}, ${(1 - q).toFixed(3)}) rotate(${a.toFixed(2)}deg) scaleX(${dir})`;
   const xOf = (c) => new DOMMatrix(getComputedStyle(c.el).transform).m41;
-  function play(c, frames, duration) {
+  function play(c, frames, duration, iterations = 1) {
     const before = c.walk;
-    c.walk = c.el.animate(frames, { duration, fill: 'forwards' });
+    c.walk = c.el.animate(frames, { duration, iterations, fill: 'forwards' });
     before?.cancel(); // a finished one still holds its last pose, over the inline transform of a drag
   }
+  function stretch(c, to, k, then) { // straight on to x, at k times its walk
+    const far = Math.abs(to - c.x), steps = Math.max(1, Math.round(far * devicePixelRatio));
+    c.el.classList.remove('stop');
+    play(c, [{ transform: pose(c.x, c.dir), easing: `steps(${steps})` }, { transform: pose(to, c.dir) }], far / c.speed / k * 1000);
+    const walk = c.walk;
+    walk.onfinish = () => { if (c.walk === walk) { c.x = to; then(); } }; // it may have been called away in its last moment
+  }
+  function rest(c, ms) {
+    c.el.classList.add('stop');
+    c.timer = setTimeout(() => next(c), ms);
+  }
   function next(c) {
+    if (c.settle) { c.settle(); return; } // a toy
+    if (!c.w) return;
     if (c.held) { c.due = true; return; } // under the pointer: it walks on when the pointer leaves
     const max = Math.max(0, innerWidth - c.w);
     c.x = Math.min(Math.max(c.x, 0), max);
@@ -67,20 +84,12 @@ export function initCritters(container) {
     if (c.x <= 0) c.dir = 1; else if (c.x >= max) c.dir = -1;
     const room = c.dir > 0 ? max - c.x : c.x;
     const to = snap(c.x + c.dir * Math.min(rand(2, 15) * c.speed, room));
-    const far = Math.abs(to - c.x), steps = Math.max(1, Math.round(far * devicePixelRatio));
-    c.el.classList.remove('stop');
-    play(c, [{ transform: pose(c.x, c.dir), easing: `steps(${steps})` }, { transform: pose(to, c.dir) }], far / c.speed * 1000);
-    c.walk.onfinish = () => {
-      c.x = to;
-      if (Math.random() < 0.25) { // a rest, now and then
-        c.el.classList.add('stop');
-        c.timer = setTimeout(() => next(c), rand(500, 1500));
-      } else {
-        c.dir = -c.dir;
-        next(c);
-      }
-    };
+    stretch(c, to, 1, () => {
+      if (Math.random() < 0.25) rest(c, rand(500, 1500)); // now and then
+      else { c.dir = -c.dir; next(c); }
+    });
   }
+  const toys = initToys(container, { all, floor: () => ground(), pose, snap, xOf, play, stretch, fly, next, rest });
   // they walk under reduced motion too (a small, slow, ambient motion the site's owner chose to keep)
   walkers.forEach(next);
 
@@ -104,12 +113,12 @@ export function initCritters(container) {
       else if (named.due) { named.due = false; next(named); }
     }
     named = c;
-    tag.classList.toggle('on', !!c);
+    tag.classList.toggle('on', !!c?.name); // a toy has none
     root.toggleAttribute('data-critter', !!c); // the cursor (styles.css)
     if (!c) return;
     c.held = true;
     if (c.walk?.playState === 'running') { c.walk.pause(); c.el.classList.add('stop'); }
-    tag.textContent = c.name;
+    tag.textContent = c.name ?? '';
     place(c);
   }
   function point(e) {
@@ -117,7 +126,7 @@ export function initCritters(container) {
     const lane = container.getBoundingClientRect(), { clientX: x, clientY: y } = e;
     const near = e.pointerType === 'mouse' ? 2 : 10; // a finger is wider than Sakura
     const free = y >= lane.top && y <= lane.bottom && !e.target.closest?.('.card, button, a');
-    show((free && walkers.find((c) => { const r = c.el.getBoundingClientRect(); return !c.air && x >= r.left - near && x <= r.right + near && y >= r.top - near; })) || null);
+    show((free && [...toys.toReversed(), ...all()].find((c) => { const r = c.el.getBoundingClientRect(); return c.w && !c.air && x >= r.left - near && x <= r.right + near && y >= r.top - near; })) || null);
   }
 
   // press and drag picks the critter up, legs paddling: it hangs from the point that was pressed. Let go and it flies off with
@@ -128,7 +137,7 @@ export function initCritters(container) {
   function lift(c) {
     c.x = xOf(c);
     c.walk?.cancel(); clearTimeout(c.timer);
-    c.due = false; c.air = true;
+    c.due = false; c.air = true; c.after = null;
     c.el.classList.remove('stop');
     c.el.classList.add('air');
     c.el.style.zIndex = 1;
@@ -138,17 +147,19 @@ export function initCritters(container) {
     c.air = false;
     c.el.classList.remove('air');
     c.el.style.zIndex = '';
-    container.classList.toggle('up', walkers.some((o) => o.air));
+    container.classList.toggle('up', [...walkers, ...toys].some((o) => o.el.classList.contains('air')));
     next(c);
   }
   function fly(c, from, v) {
     if (named === c) show(null);
-    const floor = ground(), frames = flight({ ...from, w: c.w, h: c.h, feet: c.feet, float: c.float }, v, { width: innerWidth, floor }), last = frames.at(-1);
+    const dropped = c.el.classList.contains('air'), floor = ground(), frames = flight({ ...from, w: c.w, h: c.h, feet: c.feet, float: c.float, round: c.round }, v, { width: innerWidth, floor }), last = frames.at(-1);
     c.x = snap(last.x - c.w / 2);
     last.x = c.x + c.w / 2;
+    if (c.round) c.a = last.a;
     play(c, frames.map((f) => ({ transform: inAir(c, f, floor) })), (frames.length - 1) * 1000 / 60);
     c.walk.onfinish = () => {
       if (Math.abs(v.vx) > 200) c.dir = Math.sign(v.vx); // it runs on the way it was thrown
+      if (dropped) c.fun = 4; // thrown by hand: a game
       land(c);
     };
   }
@@ -172,7 +183,7 @@ export function initCritters(container) {
   }
   // shaken in the hand, each does its own trick, one at a time
   const stage = {
-    all: walkers,
+    get all() { return all(); },
     retag(c) { if (named === c) place(c); },
     away(c) {
       if (grab?.c === c) grab = null;
@@ -186,7 +197,7 @@ export function initCritters(container) {
     },
   };
   function shake(c) {
-    if (c.busy) return;
+    if (c.busy || !c.trick) return;
     c.busy = true;
     setTimeout(() => { c.busy = false; }, TRICKS[c.trick](c, { ...stage, floor: ground() }));
   }
@@ -235,11 +246,14 @@ export function initCritters(container) {
   root.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !grab) show(null); }); // a lifted finger "leaves" too
 
   // a shrink must not leave a critter off-screen: each restarts from where it stands now
-  addEventListener('resize', () => { grab = null; show(null); walkers.forEach((c) => {
-    c.x = snap(xOf(c));
+  addEventListener('resize', () => { grab = null; show(null); [...walkers, ...toys].forEach((c) => {
+    if (c.el.parentNode !== container) return; // Steve's sword, in his hand
+    const x = c.w ? xOf(c) : Math.random() * innerWidth; // a hidden one has no place yet
     c.w = c.el.offsetWidth;
     c.h = c.el.offsetHeight;
+    c.x = snap(Math.min(x, Math.max(0, innerWidth - c.w)));
     c.walk?.cancel(); clearTimeout(c.timer);
+    c.after = null;
     land(c);
   }); });
 }

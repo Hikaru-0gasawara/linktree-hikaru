@@ -563,6 +563,8 @@ html.tcg [data-card="hikaru"] .card.mf::after {
 .critter.air s { transform: translateY(-80%); animation: critter-air .5s steps(12, jump-none) infinite alternate; } /* in the hand, or thrown */
 @keyframes critter-air { to { translate: calc(-100% * 11 / 12) 0; } }
 .critter.stop s { animation-play-state: paused; }
+.critter.toy i { inset: 0; background-size: 100% 100%; image-rendering: pixelated; }
+@media (max-width: 599px), (max-height: 499px) { .critter.pc { display: none; } } /* a phone's lane is short: the pets, Totodile and Darkrai */
 /* a floating one hovers, resting or not */
 .critter.float i { animation: critter-float 1.4s steps(5) infinite alternate; }
 @keyframes critter-float { from { translate: 0 -5px; } to { translate: 0 -10px; } }

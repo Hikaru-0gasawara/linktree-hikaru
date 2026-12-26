@@ -26,7 +26,9 @@ runtime dependencies. Live at https://hikaru-card.vercel.app/.
   name. Dragged, it hangs from the pointer; let go, it flies off with the hand's speed and spin, bounces off the window's edges
   and gets up, stretching with the speed and flattening with each knock; each has
   frames of its own for the air, the cats land on their feet and Darkrai floats down (`physics.js`). Shaken, each does a trick
-  of its own: snow, coins, a wave, an explosion (`tricks.js`).
+  of its own: snow, coins, a wave, an explosion (`tricks.js`). There are toys on the ground: thrown, or now and then by
+  themselves, the critters that like one run after it and play (`toys.js`). On a phone only the pets, Totodile and Darkrai
+  are there, with a ball and a ball of yarn.
 - **Accessibility**: real links and buttons, alt text in all three languages for every card image, and reduced-motion support:
   when the system asks for less motion (on Windows, "Animation effects" off), nothing tilts, swings, lifts or glides. The
   language scramble stays, because the letters change in place.

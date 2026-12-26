@@ -68,3 +68,11 @@ test('flight: the body gives way to a knock, harder to a harder one, draws out i
   assert.ok(Math.min(...f.map((p) => p.q ?? 0)) < -0.03);
   assert.ok(Math.abs(f.at(-2).q) < 0.01 && f.at(-1).q === undefined);
 });
+
+test('flight: a ball rolls on where a dog has stopped, turning as far as it goes, and lies as it stopped', () => {
+  const v = { vx: 400, vy: 0, va: 0 }, ball = { x: 100, y: 690, a: 0, w: 20, h: 20, round: true }, f = flight(ball, v, room), last = f.at(-1);
+  assert.ok(last.x > flight({ ...ball, round: false }, v, room).at(-1).x + 100, last.x);
+  assert.ok(last.y === 690 && f.length < 900 && last.a === f.at(-2).a);
+  const [p, q] = f.slice(30, 32);
+  assert.ok(Math.abs((q.a - p.a) * Math.PI / 180 * 10 - (q.x - p.x)) < 0.01);
+});
