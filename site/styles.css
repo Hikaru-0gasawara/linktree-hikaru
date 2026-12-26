@@ -58,12 +58,15 @@ body {
 :lang(ja) { word-break: keep-all; line-break: strict; overflow-wrap: anywhere; }
 
 .stars {
-  position: fixed; inset: 0; pointer-events: none;
+  position: fixed; inset: 0 0 -480px; pointer-events: none; /* longer than the screen: in plain mode it follows the scroll, slowly (reveal.js) */
   background-image: radial-gradient(var(--paper) 1px, transparent 1.5px), radial-gradient(var(--muted) 1px, transparent 1.5px);
   background-size: 97px 83px, 151px 127px;
   background-position: 13px 21px, 61px 9px;
   opacity: .18;
 }
+/* plain mode's ribbon of light (ribbon.js), behind everything but the stars */
+.ribbon { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: fade 1200ms var(--ease) 200ms both; }
+html:is(.tcg, .calm) .ribbon { display: none; }
 .ground {
   position: fixed; left: 0; right: 0; bottom: 0; pointer-events: none;
   height: calc(var(--ground-h) + env(safe-area-inset-bottom, 0px));
@@ -88,13 +91,17 @@ body {
     calc(var(--pad) + env(safe-area-inset-left, 0px));
 }
 /* plain mode: the page scrolls in a box that ends above the critter lane, so text never passes behind the critters or the
-   ground; its last 24px fade out, so a card slides under the lane instead of being cut */
+   ground; its last 24px fade out, so it slides under the lane instead of being cut, and so does its top, under the switches, once
+   it has scrolled (--edge, reveal.js) */
 html:not(.tcg) .deck-track {
   position: fixed; inset: 0 0 calc(var(--ground-h) + var(--lane) + env(safe-area-inset-bottom, 0px));
   overflow: hidden auto; overscroll-behavior: contain;
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+  --fade: linear-gradient(transparent calc(var(--edge) * .35), #000 var(--edge), #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: var(--fade); mask-image: var(--fade);
 }
 html:not(.tcg) .card { min-height: 100%; }
+/* a focused link comes up from the bottom edge, where its block is still opening */
+html:not(.tcg) .deck-track { scroll-padding-block: 64px 30%; }
 
 /* controls: native-feeling taps */
 button, a {
@@ -256,26 +263,28 @@ html:not(.tcg) { --slow: 1.5; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .enter-lead, .hud.enter-lead, .enter-support, .enter-cta, .enter-fade, .hud i { animation: fade 200ms ease-out both; }
+  html.tcg :is(.enter-lead, .hud.enter-lead, .enter-support, .enter-cta, .enter-fade, .hud i) { animation: fade 200ms ease-out both; }
   .no-enter.tcg :is(.enter-lead, .enter-support, .enter-cta, .enter-fade, .hud i) { animation: none; }
-  .dot::after { animation: none; }
+  html.tcg .dot::after { animation: none; }
   .btn:active, .lang button:active { transform: none; }
 }
+html.calm:not(.tcg) :is(.enter-lead, .hud.enter-lead, .enter-support, .enter-cta, .enter-fade, .hud i) { animation: fade 200ms ease-out both; }
+html.calm:not(.tcg) .dot::after { animation: none; }
 
 /* ---- TCG card mode (html.tcg). Off: the wrappers vanish and the page is the plain card ---- */
 .tcg-stage, .tcg-fit, .deck, .deck-slot, .tcg-card { display: contents; }
-.face-back, .tcg-flip, .tcg-reset, .sheen, .deck-stop, .deck-close, .deck-shade { display: none; }
+.face-back, .motion, .tcg-flip, .tcg-reset, .sheen, .deck-stop, .deck-close, .deck-shade { display: none; }
 /* variables written every frame (tcg-dom.js, reveal.js) and read only by the element that holds them: not inherited, so a
    change restyles that one element instead of every node inside the card */
+@property --edge { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --rot { syntax: '*'; inherits: false; }
 @property --tilt { syntax: '*'; inherits: false; }
 @property --in { syntax: '*'; inherits: false; }
 @property --cin { syntax: '*'; inherits: false; }
 @property --out { syntax: '*'; inherits: false; }
 @property --pin { syntax: '*'; inherits: false; }
-@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
 
-.tcg-toggle, .tcg-flip, .tcg-reset, .deck-close {
+.tcg-toggle, .motion, .tcg-flip, .tcg-reset, .deck-close {
   position: absolute; z-index: 2; top: max(8px, env(safe-area-inset-top, 0px));
   min-height: 44px; padding: 0 10px; isolation: isolate;
   align-items: center; gap: 6px;
@@ -289,13 +298,13 @@ html:not(.tcg) { --slow: 1.5; }
 /* focus mode's close, under the language switch */
 .deck-close { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 44px); right: max(8px, env(safe-area-inset-right, 0px)); width: 44px; justify-content: center; }
 /* visual segment is smaller than the 44px tap target, like .lang */
-.tcg-toggle::after, .tcg-flip::after, .tcg-reset::after, .deck-close::after { content: ''; position: absolute; inset: 11px 0; z-index: -1; border: 1px solid var(--hair2); }
+.tcg-toggle::after, .motion::after, .tcg-flip::after, .tcg-reset::after, .deck-close::after { content: ''; position: absolute; inset: 11px 0; z-index: -1; border: 1px solid var(--hair2); }
 .tcg-toggle::before { content: ''; width: 7px; height: 10px; border: 1px solid currentColor; flex: none; }
 html.tcg .tcg-toggle { color: var(--gold); }
 html.tcg .tcg-toggle::after { background: var(--raised); border-color: var(--gold); }
-.tcg-toggle:active, .tcg-flip:active, .tcg-reset:active, .deck-close:active { transform: scale(.97); }
+.tcg-toggle:active, .motion:active, .tcg-flip:active, .tcg-reset:active, .deck-close:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) {
-  html:not(.tcg) .tcg-toggle:hover, .tcg-flip:hover, .tcg-reset:hover { color: var(--paper); }
+  html:not(.tcg) .tcg-toggle:hover, .motion:hover, .tcg-flip:hover, .tcg-reset:hover { color: var(--paper); }
 }
 
 html.tcg, html.tcg body { overflow: hidden; height: 100%; }
@@ -305,10 +314,16 @@ html.deck-focus .deck-close { display: flex; position: fixed; }
 /* app.js moves .lang out of the card at load (a transformed ancestor would trap position: fixed) */
 body > .lang { position: fixed; }
 html.tcg body > .lang { z-index: 2; top: max(8px, env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
-/* plain mode: the switch on the card's top-left corner, across from the language switch on its top-right, both held on screen
-   on every card */
-html:not(.tcg) .tcg-toggle { position: fixed; top: env(safe-area-inset-top, 0px); left: max(8px, calc(50% - 194px)); }
-html:not(.tcg) body > .lang { top: env(safe-area-inset-top, 0px); right: max(6px, calc(50% - 194px)); }
+/* plain mode: the switches at the page's top corners, held on screen while it runs behind them */
+html:not(.tcg) .tcg-toggle, html:not(.tcg) .motion { position: fixed; top: env(safe-area-inset-top, 0px); left: max(8px, calc(50% - var(--col) / 2)); }
+html:not(.tcg) body > .lang { top: env(safe-area-inset-top, 0px); right: max(8px, calc(50% - var(--col) / 2)); }
+html:not(.tcg) :is(.tcg-toggle, .motion)::after, html:not(.tcg) .lang button:not([aria-pressed="true"])::before { background: var(--ground); }
+/* only where the system asks for less motion: the page starts calm there, and this turns its motion on */
+@media (prefers-reduced-motion: reduce) {
+  html:not(.tcg) .motion { display: flex; margin-left: 68px; }
+  .motion[aria-pressed="true"] { color: var(--gold); }
+  .motion[aria-pressed="true"]::after { border-color: var(--gold); }
+}
 /* card mode on a wide screen: TCG, Flip, Reset and the languages form one bar just above the card, as wide as it, where the eye
    already is. --ds is the deck scale (app.js), so the bar follows the card's top edge: the stage centres the 642px card between
    the 56px top bar and the bottom reserve (ground + critter lane). A focused card is bigger, so the bar moves up out of its way. */
@@ -466,19 +481,24 @@ html.tcg .tcg-card.dragging { cursor: grabbing; -webkit-user-select: none; user-
 [data-card="mylarplist"] { --ink: #f3f2ff; --line: #a7adff; --name-r: 78px; --no: 'HKR • 0008'; --frame: url('img/frame-mylarplist.webp'); }
 :root { --lc: 'PT'; } :root:lang(en) { --lc: 'EN'; } :root:lang(ja) { --lc: 'JA'; } /* the collector line's language, as printed */
 
+/* --kl: the card's text is set for Palatino; where only a wider serif is installed (Android), app.js shrinks it to the same width, so
+   every line breaks where it should and the text ends above the buttons. --k: the same for text in the page's language: kana and
+   kanji are one width in every font, so Japanese keeps its size */
+:root { --kl: 1; --k: var(--kl); --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Noto Serif', Georgia, serif; }
+:root:lang(ja) { --k: 1; }
 /* the text flows inside the card's padding (the text box above the plaques), centred like a Magic card's; the rest is placed */
 html.tcg .card.mf {
-  --fs: 13.5px; --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Noto Serif', Georgia, serif;
+  --fs: calc(13.5px * var(--k));
   padding: 382px 44px 94px; gap: 5px; justify-content: center; background: #111 var(--frame) 0 0 / 100% 100% no-repeat;
   color: var(--ink); font-family: var(--serif);
 }
-html.tcg:lang(ja) .card.mf { --serif: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif; --fs: 13.5px; font-weight: 600; }
+html.tcg:lang(ja) .card.mf { --serif: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif; font-weight: 600; }
 html.tcg .card.mf::before, html.tcg .card.mf::after { content: none; }
 html.tcg .card.mf > * { flex-shrink: 0; }
 html.tcg .card.mf :is(.name, .art, .hud, .role, .foot) { position: absolute; margin: 0; }
 html.tcg .card.mf .name {
   top: 20px; height: 36px; left: 36px; right: var(--name-r); overflow: hidden; text-overflow: ellipsis;
-  font: 700 20px/36px var(--serif); font-stretch: normal; font-variation-settings: normal;
+  font: 700 calc(20px * var(--kl))/36px var(--serif); font-stretch: normal; font-variation-settings: normal;
   letter-spacing: 0; text-transform: none; text-align: left; color: var(--ink);
 }
 html.tcg .card.mf h1.name .w { display: inline; }
@@ -486,7 +506,7 @@ html.tcg .card.mf h1.name .w { display: inline; }
 html.tcg .card.mf :is(.art, .hud) { top: 60px; left: 24px; width: 412px; height: 282px; border: 0; opacity: 0; animation: none; }
 html.tcg .card.mf .role {
   top: 346px; height: 30px; left: 36px; right: 36px; display: flex; align-items: center; gap: .3em; white-space: nowrap;
-  font: 700 13.5px/1 var(--serif); color: var(--ink); text-align: left;
+  font: 700 calc(13.5px * var(--k))/1 var(--serif); color: var(--ink); text-align: left;
 }
 html.tcg .card.mf .legend { display: inline; }
 html.tcg .card.mf :is(.desc, .about p) { font-size: var(--fs); line-height: 1.36; color: var(--ink); }
@@ -498,7 +518,7 @@ html.tcg .card.mf .panel dt { color: var(--ink); font: italic 700 var(--fs)/1.36
 html.tcg:lang(ja) .card.mf .panel dt { font-style: normal; }
 html.tcg .card.mf .panel dd { text-wrap: balance; } /* a second line never holds one lone word */
 html.tcg .card.mf .chips { gap: 3px; margin-top: 5px; }
-html.tcg .card.mf .chips li { padding: 0 5px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 3px; color: var(--ink); font-size: 10.5px; }
+html.tcg .card.mf .chips li { padding: 0 5px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 3px; color: var(--ink); font-size: calc(10.5px * var(--k)); }
 /* the buttons are the frame's plaques */
 html.tcg .card.mf .links { position: absolute; inset: 0; display: block; pointer-events: none; }
 html.tcg .card.mf .grid { display: contents; }
@@ -506,10 +526,10 @@ html.tcg .card.mf .btn {
   --bw: 118px; --i: 0;
   position: absolute; top: 554px; left: calc(42px + var(--i) * (var(--bw) + 8px)); width: var(--bw); height: 28px; min-height: 0; padding: 0 4px;
   gap: 5px; border: 0; border-radius: 5px; background: none; color: var(--ink); pointer-events: auto;
-  font: 700 12.5px/1 var(--serif);
+  font: 700 calc(12.5px * var(--kl))/1 var(--serif);
   transition: transform 160ms var(--ease), background-color 160ms ease-out, box-shadow 160ms ease-out;
 }
-html.tcg [data-card="hikaru"] .card.mf .btn { --bw: 70px; font-size: 11.5px; }
+html.tcg [data-card="hikaru"] .card.mf .btn { --bw: 70px; font-size: calc(11.5px * var(--kl)); }
 html.tcg .card.mf .btn:nth-child(2) { --i: 1; }
 html.tcg .card.mf .btn:nth-child(3) { --i: 2; }
 html.tcg .card.mf .btn:nth-child(4) { --i: 3; }
@@ -531,10 +551,10 @@ html.tcg .card.mf .foot > :last-child { margin-left: auto; }
 html.tcg .card.mf .open { color: inherit; }
 /* Hikaru's card holds the most text in the same box: smaller, from the top, the data in two columns: Focus, Base and age, then Speaks
    and school */
-html.tcg [data-card="hikaru"] .card.mf { --fs: 13px; justify-content: flex-start; }
-html.tcg [data-card="hikaru"] .card.mf .chips li { font-size: 11.5px; }
-html.tcg:lang(ja) [data-card="hikaru"] .card.mf { --fs: 12px; }
-html.tcg [data-card="hikaru"] .card.mf .role { font-size: 12.5px; }
+html.tcg [data-card="hikaru"] .card.mf { --fs: calc(13px * var(--k)); justify-content: flex-start; }
+html.tcg [data-card="hikaru"] .card.mf .chips li { font-size: calc(11.5px * var(--k)); }
+html.tcg:lang(ja) [data-card="hikaru"] .card.mf { --fs: calc(12px * var(--k)); }
+html.tcg [data-card="hikaru"] .card.mf .role { font-size: calc(12.5px * var(--k)); }
 html.tcg [data-card="hikaru"] .card.mf .panel { grid-template-columns: auto auto auto 1fr; column-gap: 6px; }
 html.tcg [data-card="hikaru"] .card.mf .panel dd:nth-of-type(1) { margin-right: 12px; }
 /* Hikaru's power/toughness box */
@@ -588,10 +608,9 @@ html.tcg .face-back { display: block; background: var(--ground); transform: rota
 html.tcg .card.mtg { padding: 0; background: var(--ground); }
 html.tcg .card.mtg::before, html.tcg .card.mtg::after { content: none; }
 html.tcg .mtg-art, html.tcg .face-back.mtg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: var(--r); }
-/* plain mode: the printed front, as tall as the screen allows */
+/* plain mode: the printed front, a little less tall than the screen */
 html:not(.tcg) .mtg-art {
-  display: block; margin: 0 auto; width: auto; max-width: 100%; height: auto;
-  max-height: calc(100svh - var(--ground-h) - var(--lane) - 60px); aspect-ratio: 920 / 1286;
+  display: block; margin: 0 auto; width: min(84%, calc((86svh - var(--ground-h) - var(--lane)) * 920 / 1286)); height: auto; aspect-ratio: 920 / 1286;
   border-radius: 5% / 3.6%; /* a Magic card's corner, 5% of the width */
 }
 html.tcg .face-back img {
@@ -606,30 +625,105 @@ html.tcg .face-back img {
   .tcg-toggle:active, .tcg-flip:active, .tcg-reset:active, .deck-close:active { transform: none; }
 }
 
-/* plain mode scroll motion: reveal.js writes the progress variables, in every browser and at every size.
-   The Magic cards after the first are laid down as they come up (a slight turn straightens) while their blocks rise into place
-   one by one; a card leaving the top settles back under the next; art windows drift (parallax).
-   Individual transform properties, so the entrance animations' transform and the motion never fight. */
-html:not(.tcg) .deck-slot + .deck-slot .card:not(.proj) > :not(.sheen) {
-  animation: none; /* below the fold at load: the scroll reveals them instead of the entrance */
-  opacity: var(--in, 1);
-  translate: 0 calc((1 - var(--in, 1)) * 28px);
-  scale: calc(.97 + .03 * var(--in, 1));
+/* ---- plain mode: one page that runs with the scroll. No stops: the sections follow each other at their own height, each project's
+   picture beside or above its words, with a glow of its colour (--line) behind. reveal.js writes the progress variables ---- */
+html:not(.tcg) { --col: min(520px, 100vw); }
+html:not(.tcg) .card { max-width: var(--col); isolation: isolate; }
+html:not(.tcg) .deck-slot + .deck-slot .card { min-height: 0; padding-block: clamp(36px, 7svh, 72px); }
+html:not(.tcg) .deck-slot:last-child .card { padding-bottom: 14svh; }
+html:not(.tcg) .proj::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -6% -20% 30%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--line) 17%, transparent), transparent);
 }
-html:not(.tcg) .card {
-  opacity: calc(1 - .6 * var(--out, 0));
-  scale: calc(1 - .06 * var(--out, 0));
-  rotate: calc((1 - var(--cin, 1)) * 1.5deg);
-  transform-origin: 50% 30%;
+html:not(.tcg) .proj .panel { border-left: 2px solid var(--line); }
+html:not(.tcg) .proj .ico { background: var(--line); }
+/* the picture melts into the page at its foot, where the title lies over it */
+html:not(.tcg) .proj > .art { position: relative; width: 100%; height: auto; aspect-ratio: 1.6; overflow: hidden; margin: 0; }
+html:not(.tcg) .proj > .art::after { content: ''; position: absolute; inset: 50% 0 0; background: linear-gradient(transparent, var(--ground)); }
+html:not(.tcg) .art img { scale: 1.14; translate: 0 calc(var(--par, 0) * 6%); }
+html:not(.tcg) .pf-title {
+  z-index: 1; font-size: min(calc((var(--col) - 2 * var(--pad)) / 4.7), 104px); line-height: .88; text-align: left; white-space: normal;
+  margin-top: calc(-.56em - var(--gap));
 }
-html:not(.tcg) .art { overflow: hidden; }
-html:not(.tcg) .art img { scale: 1.12; translate: 0 calc(var(--par, 0) * 5%); }
-/* reduced motion, softer: a short rise and the fade, no turn, no parallax */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.tcg) .deck-slot + .deck-slot .card:not(.proj) > :not(.sheen) { translate: 0 calc((1 - var(--in, 1)) * 8px); scale: none; }
-  html:not(.tcg) .card { rotate: none; scale: none; }
-  html:not(.tcg) .art img { translate: none; }
+html:not(.tcg):lang(ja) .pf-title { font-family: 'Anybody', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif; line-height: 1.1; }
+html:not(.tcg):lang(ja) :is([data-card="portfolio"], [data-card="fabio"], [data-card="cofre"]) .pf-title { font-size: min(calc((var(--col) - 2 * var(--pad)) / 8.2), 60px); }
+html:not(.tcg) .proj .role { text-align: left; }
+html:not(.tcg) .foot { color: var(--muted); } /* the ribbon passes behind it */
+
+/* the corners that travel from picture to picture (reveal.js); they take each project's colour as they reach it */
+.thread { display: none; }
+html:not(.tcg, .calm) .thread { display: block; }
+html:not(.tcg, .calm) .hud i { display: none; }
+.thread i {
+  position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: 0; pointer-events: none; will-change: translate;
+  border: 0 solid var(--line, var(--gold)); transition: border-color 400ms var(--ease); animation: fade 600ms var(--ease) 300ms both;
 }
+.thread i:nth-child(1) { border-width: 2px 0 0 2px; }
+.thread i:nth-child(2) { border-width: 2px 2px 0 0; margin-left: -18px; }
+.thread i:nth-child(3) { border-width: 0 0 2px 2px; margin-top: -18px; }
+.thread i:nth-child(4) { border-width: 0 2px 2px 0; margin: -18px 0 0 -18px; }
+
+/* Hikaru's card leaves: his name comes apart, its middle letters last, and the photo hangs back */
+html:not(.tcg, .calm) h1.name .ch { translate: calc(var(--d) * var(--out, 0) * .22em) calc(var(--out, 0) * (var(--a) * -.12em - .3em)); rotate: calc(var(--d) * var(--out, 0) * 4deg); }
+html:not(.tcg, .calm) .hud { translate: 0 calc(var(--out, 0) * 70px); }
+html:not(.tcg) h1.name :is(.letters, .w, .ch) { --out: inherit; }
+
+/* the printed Magic cards turn to face the reader as they come up, one from either side */
+html:not(.tcg) .mtg > :not(.sheen) { animation: none; --u: calc(1 - var(--in, 1)); opacity: calc(var(--in, 1) * 2); }
+html:not(.tcg, .calm) .mtg-art {
+  --e: calc(var(--u) * var(--u)); --side: -1;
+  transform: perspective(1100px) translate(calc(var(--e) * var(--side) * 30%)) rotateY(calc(var(--e) * var(--side) * -100deg)) rotate(calc(var(--e) * var(--side) * 14deg));
+}
+html:not(.tcg, .calm) [data-card="mtg-kogen"] .mtg-art { --side: 1; }
+
+/* a wide screen: Hikaru's name runs across the page, and each project sits beside its picture, on alternating sides, its title
+   large enough to lie over the picture's edge */
+@media (min-width: 900px) {
+  html:not(.tcg) { --col: min(1040px, 100vw - 64px); --pad: 0px; }
+  html:not(.tcg) body { font-size: 14px; }
+  html:not(.tcg) .card { display: grid; align-content: center; column-gap: 44px; row-gap: 14px; }
+  html:not(.tcg) .panel { gap: 4px 16px; padding: 12px 16px; }
+  html:not(.tcg) :is(.panel dt, .about .label) { font-size: 11px; line-height: 21px; }
+  html:not(.tcg) .about p { font-size: 14px; line-height: 1.55; }
+  html:not(.tcg) .chips li { font-size: 12px; padding: 1px 7px; }
+  html:not(.tcg) .chips { gap: 6px; margin-top: 10px; }
+  html:not(.tcg) .foot { font-size: 11px; }
+  html:not(.tcg) .links { flex-direction: row; }
+  html:not(.tcg) .links .btn { flex: 1; }
+
+  html:not(.tcg) .deck-slot:first-child .card { --photo: min(300px, 36svh); grid-template-columns: var(--photo) 1fr; column-gap: 56px; padding-top: 60px; }
+  html:not(.tcg) h1.name { grid-column: 1 / -1; grid-row: 1; font-size: calc(var(--col) / 6.4); margin-bottom: 8px; }
+  html:not(.tcg) .card h1.name .w { display: inline-block; }
+  html:not(.tcg) .hud { grid-column: 1; grid-row: 2 / span 3; align-self: center; margin: 0; }
+  html:not(.tcg) .deck-slot:first-child .role { grid-column: 2; text-align: left; font-size: 16px; }
+  html:not(.tcg) .deck-slot:first-child :is(.panel, .about) { grid-column: 2; }
+  html:not(.tcg) .deck-slot:first-child :is(.links, .foot) { grid-column: 1 / -1; }
+  html:not(.tcg) .grid { flex: 1; grid-template-columns: repeat(4, 1fr); }
+
+  html:not(.tcg) .deck-slot + .deck-slot .card { padding-block: 11svh; }
+  html:not(.tcg) .card.proj { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  html:not(.tcg) .proj > .art { grid-column: 1; grid-row: 1 / span 6; align-self: center; }
+  html:not(.tcg) .proj > .art::after { inset: 0 0 0 70%; background: linear-gradient(90deg, transparent, var(--ground)); }
+  html:not(.tcg) .proj > :not(.art, .sheen) { grid-column: 2; }
+  html:not(.tcg) .proj > .pf-title { --size: calc(var(--col) / 7.9); width: max-content; margin: 0 0 0 -.7em; font-size: var(--size); }
+  html:not(.tcg) [data-card="fabio"] .pf-title { font-size: calc(var(--size) * .82); max-width: 4.6em; }
+  html:not(.tcg):lang(ja) .proj > .pf-title { max-width: none; white-space: nowrap; }
+  html:not(.tcg):lang(ja) :is([data-card="portfolio"], [data-card="fabio"], [data-card="cofre"]) .pf-title { font-size: calc(var(--col) / 17); }
+  html:not(.tcg) .proj::before { inset: -8% 25% -8% -15%; }
+  /* every second project: the picture on the right */
+  html:not(.tcg) .deck-slot:nth-child(odd) .card.proj { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  html:not(.tcg) .deck-slot:nth-child(odd) .proj > .art { grid-column: 2; }
+  html:not(.tcg) .deck-slot:nth-child(odd) .proj > .art::after { inset: 0 70% 0 0; background: linear-gradient(-90deg, transparent, var(--ground)); }
+  html:not(.tcg) .deck-slot:nth-child(odd) .proj > :not(.art, .sheen) { grid-column: 1; }
+  html:not(.tcg) .deck-slot:nth-child(odd) .proj > .pf-title { margin: 0; }
+  html:not(.tcg) .deck-slot:nth-child(odd) .proj::before { inset: -8% -15% -8% 25%; }
+
+  /* the printed cards step down the page, left then right */
+  html:not(.tcg) .card.mtg { display: block; }
+  html:not(.tcg) .mtg-art { width: min(47%, calc((86svh - var(--ground-h) - var(--lane)) * 920 / 1286)); margin-left: 2%; }
+  html:not(.tcg) [data-card="mtg-kogen"] .mtg-art { margin: -38svh 2% 0 auto; }
+}
+@media (min-width: 1280px) { html:not(.tcg) { --col: min(1040px, 100vw - 420px); } }
 
 /* ---- plain mode: title letters ---- */
 html:not(.tcg) .name .w { display: inline-block; white-space: nowrap; }
@@ -642,11 +736,10 @@ html:not(.tcg) h1.name.enter-lead { animation: none; }
 html:not(.tcg) h1.name .ch { transform-origin: 50% 100%; animation: ch-in calc(700ms * var(--slow)) cubic-bezier(.16, 1, .3, 1) calc((60ms + var(--k) * 35ms) * var(--slow)) both; }
 html.switched h1.name .ch { animation: none; }
 
-/* ---- plain mode: the page turns one card per scroll or swipe, and a project card assembles as it arrives ----
-   The card is blank (--p 0) until reveal.js marks it .assemble, then --p runs 0..1 in time. Each block lands over its own
-   window of that run (--wa..--wb), eased (--in), the image first and the foot last; the panel's pieces after the box (--pin).
-   They are inherited only as far as the parts that move: the title's letters, the panel's labels and words, the foot's
-   two ends. Per part:
+/* ---- plain mode: a project opens as it comes up the screen ----
+   Each block's --in (reveal.js) runs with its own place on the screen, so the picture opens first and the words follow; the panel's
+   pieces after its box (--pin). They are inherited only as far as the parts that move: the title's letters, the panel's labels and
+   words, the foot's two ends. Per part:
      --u  how far a block still has to go (1 - --in);  --sd  its side, by its place in the card (-1, 1, -1...)
      --t  a letter's or piece's own progress, staggered in reading order; --v  how far it still has to go;  --sk  its side
    Each project has its own way in (data-fx is its slot's name). All 2D: a 3D turn, even at rest, makes every letter a layer. */
@@ -656,30 +749,9 @@ html:not(.tcg) .proj > :not(.sheen) {
   --sd: calc(mod(var(--b), 2) * 2 - 1);
   opacity: var(--in, 1);
 }
+/* the keyboard's place is always in full view */
+html:not(.tcg) .proj > :focus-within { --in: 1 !important; }
 html:not(.tcg) .proj > .name { opacity: 1; }
-/* one card per scroll: every card shown is a stop the page cannot skip */
-html:not(.tcg) .deck-track { scroll-snap-type: y mandatory; }
-html:not(.tcg) .face-front { scroll-snap-align: start; scroll-snap-stop: always; }
-@keyframes assemble { from { --p: 0; } to { --p: 1; } }
-html:not(.tcg) .proj { --p: 0; }
-html:not(.tcg) .proj.assemble { animation: assemble calc(1600ms * var(--slow)) linear both; }
-html:not(.tcg) .proj > :not(.sheen) {
-  --w: clamp(0, (var(--p) - var(--wa, 0)) / (var(--wb, 1) - var(--wa, 0)), 1);
-  --in: calc(var(--w) * var(--w) * (3 - 2 * var(--w)));
-}
-html:not(.tcg) .proj > .art { --wa: 0; --wb: .6; }
-html:not(.tcg) .proj > .name { --wa: .05; --wb: .8; }
-html:not(.tcg) .proj > .role { --wa: .22; --wb: .58; }
-html:not(.tcg) .proj > .desc { --wa: .3; --wb: .66; }
-html:not(.tcg) .proj > .panel {
-  --wa: .38; --wb: .62;
-  --pw: clamp(0, (var(--p) - .5) / .5, 1);
-  --pin: calc(var(--pw) * var(--pw) * (3 - 2 * var(--pw)));
-}
-html:not(.tcg) .proj > .links { --wa: .58; --wb: .88; }
-html:not(.tcg) .proj > .foot { --wa: .7; --wb: 1; }
-/* the image as wide as the card's text, not a small window in the middle */
-html:not(.tcg) .proj > .art { width: 100%; height: auto; aspect-ratio: 1.6; }
 html:not(.tcg) .proj .name :is(.letters, .w, .ch) { --in: inherit; }
 html:not(.tcg) .proj .name .ch {
   --t: clamp(0, (var(--in, 1) - var(--k) / var(--n) * .5) / .5, 1);
@@ -700,7 +772,7 @@ html:not(.tcg) .proj .panel .tok { display: inline-block; }
    the letters drop in and land; the rest pops up to size, all smooth */
 html:not(.tcg) .proj[data-fx="portfolio"] > :not(.sheen, .name, .art) { scale: calc(.92 + .08 * var(--in, 1)); }
 html:not(.tcg) .proj[data-fx="portfolio"] > .art { opacity: 1; clip-path: inset(calc(var(--u) * 50%) calc(var(--u) * 50%)); }
-html:not(.tcg) .proj[data-fx="portfolio"] > .art img { translate: 0 calc(var(--par, 0) * 5% - var(--u) * 18%); }
+html:not(.tcg) .proj[data-fx="portfolio"] > .art img { translate: 0 calc(var(--par, 0) * 6% - var(--u) * 18%); }
 html:not(.tcg) .proj[data-fx="portfolio"] .ch { translate: 0 calc(var(--v) * var(--v) * -1.3em); }
 html:not(.tcg) .proj[data-fx="portfolio"] > .panel { opacity: 1; scale: none; clip-path: inset(0 calc(var(--u) * 100%) 0 0); }
 html:not(.tcg) .proj[data-fx="portfolio"] .panel :is(dt, .tok) { scale: calc(.6 + .4 * var(--t)); }
@@ -714,9 +786,9 @@ html:not(.tcg) .proj[data-fx="aquasense"] > :not(.sheen, .name, .art) {
   translate: calc(sin(calc(var(--u) * 360deg)) * var(--sd) * 10px) calc(var(--u) * 48px);
 }
 html:not(.tcg) .proj[data-fx="aquasense"] > .art { opacity: 1; clip-path: inset(calc(var(--u) * 100%) 0 0 0); }
-html:not(.tcg) .proj[data-fx="aquasense"] > .art img { translate: 0 calc(var(--par, 0) * 5% + var(--u) * 35%); scale: calc(1.12 + var(--u) * .25); }
+html:not(.tcg) .proj[data-fx="aquasense"] > .art img { translate: 0 calc(var(--par, 0) * 6% + var(--u) * 35%); scale: calc(1.14 + var(--u) * .25); }
 html:not(.tcg) .proj[data-fx="aquasense"] .ch {
-  translate: calc(sin(calc(var(--v) * 540deg + var(--k) * 40deg)) * .15em) calc(var(--v) * 1.4em);
+  translate: calc(sin(calc(var(--v) * 540deg + var(--k) * 40deg)) * var(--v) * .3em) calc(var(--v) * 1.4em);
   scale: calc(.4 + .6 * var(--t));
 }
 html:not(.tcg) .proj[data-fx="aquasense"] .panel :is(dt, .tok) { translate: 0 calc(var(--v) * 14px); }
@@ -728,7 +800,7 @@ html:not(.tcg) .proj[data-fx="ecos"] > :not(.sheen, .name, .art) {
   opacity: calc(var(--in, 1) * (.55 + .45 * pow(cos(calc(var(--u) * 1440deg)), 2)));
 }
 html:not(.tcg) .proj[data-fx="ecos"] > .art { opacity: 1; clip-path: inset(calc(var(--u) * 49.5%) 0); }
-html:not(.tcg) .proj[data-fx="ecos"] > .art img { scale: 1.12 calc(1.12 + var(--u) * 1.6); filter: brightness(calc(1 + var(--u) * 2.5)); }
+html:not(.tcg) .proj[data-fx="ecos"] > .art img { scale: 1.14 calc(1.14 + var(--u) * 1.6); filter: brightness(calc(1 + var(--u) * 2.5)); }
 html:not(.tcg) .proj[data-fx="ecos"] .ch { translate: calc(var(--sk) * var(--v) * .8em) 0; transform: skewX(calc(var(--sk) * var(--v) * 30deg)); }
 html:not(.tcg) .proj[data-fx="ecos"] > .panel { translate: none; transform: none; scale: 1 calc(.02 + .98 * var(--in, 1)); }
 html:not(.tcg) .proj[data-fx="ecos"] .panel :is(dt, .tok) { translate: calc(var(--sk) * var(--v) * 24px) 0; }
@@ -739,7 +811,7 @@ html:not(.tcg) .proj[data-fx="ecos"] .foot > :last-child { translate: calc(var(-
 /* Ferrovia, trains: everything pulls in from the right and brakes, the letters as wagons, the back ones from farther */
 html:not(.tcg) .proj[data-fx="ferrovia"] > :not(.sheen, .name, .art) { translate: calc(var(--u) * var(--u) * min(45vw, 360px)) 0; }
 html:not(.tcg) .proj[data-fx="ferrovia"] > .art { opacity: 1; clip-path: inset(0 0 0 calc(var(--u) * 100%)); }
-html:not(.tcg) .proj[data-fx="ferrovia"] > .art img { translate: calc(var(--u) * 45%) calc(var(--par, 0) * 5%); scale: calc(1.12 + var(--u) * .2); }
+html:not(.tcg) .proj[data-fx="ferrovia"] > .art img { translate: calc(var(--u) * 45%) calc(var(--par, 0) * 6%); scale: calc(1.14 + var(--u) * .2); }
 html:not(.tcg) .proj[data-fx="ferrovia"] .ch { translate: calc(var(--v) * (3em + var(--k) * .4em)) 0; }
 html:not(.tcg) .proj[data-fx="ferrovia"] .panel :is(dt, .tok) { translate: calc(var(--v) * 30px) 0; }
 
@@ -750,7 +822,7 @@ html:not(.tcg) .proj[data-fx="fabio"] > :not(.sheen, .name, .art) {
   scale: calc(.85 + .15 * var(--in, 1));
 }
 html:not(.tcg) .proj[data-fx="fabio"] > .art { opacity: 1; clip-path: circle(calc(var(--in, 1) * 100%) at 30% 40%); }
-html:not(.tcg) .proj[data-fx="fabio"] > .art img { scale: calc(1.12 + var(--u) * 1.3); rotate: calc(var(--u) * -30deg); }
+html:not(.tcg) .proj[data-fx="fabio"] > .art img { scale: calc(1.14 + var(--u) * 1.3); rotate: calc(var(--u) * -30deg); }
 html:not(.tcg) .proj[data-fx="fabio"] .ch {
   translate: calc(cos(calc(var(--k) * 97deg)) * var(--v) * 1.2em) calc(sin(calc(var(--k) * 97deg)) * var(--v) * 1.2em);
   rotate: calc(var(--d) * var(--v) * 40deg);
@@ -763,7 +835,7 @@ html:not(.tcg) .proj[data-fx="fabio"] .panel :is(dt, .tok) {
 /* Cofre, a safe: the image opens like vault doors, the letters roll in like a combination dial, the pieces click into place */
 html:not(.tcg) .proj[data-fx="cofre"] > :not(.sheen, .name, .art) { translate: 0 calc(var(--sd) * var(--u) * 40px); }
 html:not(.tcg) .proj[data-fx="cofre"] > .art { opacity: 1; clip-path: inset(0 calc(var(--u) * 50%)); }
-html:not(.tcg) .proj[data-fx="cofre"] > .art img { scale: calc(1.12 + var(--u) * .6); }
+html:not(.tcg) .proj[data-fx="cofre"] > .art img { scale: calc(1.14 + var(--u) * .6); }
 html:not(.tcg) .proj[data-fx="cofre"] .ch { translate: 0 calc(var(--sk) * var(--v) * .9em); scale: 1 calc(.3 + .7 * var(--t)); }
 html:not(.tcg) .proj[data-fx="cofre"] > .panel { translate: none; scale: calc(.02 + .98 * var(--in, 1)) 1; }
 html:not(.tcg) .proj[data-fx="cofre"] .panel :is(dt, .tok) { translate: 0 calc(round(up, calc(var(--v) * 16px), 4px) * var(--sk)); }
@@ -776,7 +848,7 @@ html:not(.tcg) .proj[data-fx="cofre"] .foot > :last-child { translate: 0 calc(va
    the rest is entered line by line from the left, each piece ticked in */
 html:not(.tcg) .proj[data-fx="mylarplist"] > :not(.sheen, .name, .art) { translate: calc(var(--u) * -36px) 0; }
 html:not(.tcg) .proj[data-fx="mylarplist"] > .art { opacity: 1; clip-path: inset(calc(var(--u) * 30%) calc(var(--u) * 50%) 0 round calc(var(--u) * 80px)); }
-html:not(.tcg) .proj[data-fx="mylarplist"] > .art img { scale: calc(1.12 + var(--u) * .3); }
+html:not(.tcg) .proj[data-fx="mylarplist"] > .art img { scale: calc(1.14 + var(--u) * .3); }
 html:not(.tcg) .proj[data-fx="mylarplist"] .ch { transform-origin: 0 50%; scale: calc(.05 + .95 * var(--t)) 1; }
 html:not(.tcg) .proj[data-fx="mylarplist"] > .panel { translate: none; opacity: 1; clip-path: inset(0 0 calc(var(--u) * 100%) 0); }
 html:not(.tcg) .proj[data-fx="mylarplist"] .panel :is(dt, .tok) { scale: calc(1.5 - .5 * var(--t)); }
@@ -784,15 +856,12 @@ html:not(.tcg) .proj[data-fx="mylarplist"] > .foot { translate: none; }
 html:not(.tcg) .proj[data-fx="mylarplist"] .foot > :first-child { translate: calc(var(--u) * -40px) 0; }
 html:not(.tcg) .proj[data-fx="mylarplist"] .foot > :last-child { translate: calc(var(--u) * 40px) 0; }
 
-/* reduced motion: a project card's parts only fade in, in the same order; nothing moves or wipes */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.tcg) .proj > :not(.sheen), html:not(.tcg) .proj .ch, html:not(.tcg) .proj .panel :is(dt, .tok), html:not(.tcg) .proj .foot > * {
-    translate: none !important; rotate: none !important; scale: none !important; transform: none !important; clip-path: none !important;
-  }
-  html:not(.tcg) .proj.assemble { animation-duration: 700ms; }
-  html:not(.tcg) .proj > .art img { translate: none !important; rotate: none !important; scale: 1.12 !important; filter: none !important; }
-  html:not(.tcg) .proj > :not(.sheen, .name) { opacity: var(--in, 1) !important; }
+/* calm: a project's parts only fade in as they come up; nothing moves or wipes */
+html.calm:not(.tcg) :is(.proj > :not(.sheen), .proj .ch, .proj .panel :is(dt, .tok), .proj .foot > *) {
+  translate: none !important; rotate: none !important; scale: none !important; transform: none !important; clip-path: none !important;
 }
+html.calm:not(.tcg) .proj > .art img { translate: none !important; rotate: none !important; scale: 1.14 !important; filter: none !important; }
+html.calm:not(.tcg) .proj > :not(.sheen, .name) { opacity: var(--in, 1) !important; }
 
 /* icons: on the first card the squares spin into place one after another */
 @keyframes ico-in { from { opacity: 0; rotate: -180deg; scale: .2; } }
@@ -807,9 +876,9 @@ html.switched .grid .ico { animation: none; }
   .btn:hover .ico { transform: rotate(45deg) scale(.85); }
 }
 
-/* the sides on a wide screen (gutter.js): the deck's index beside the card, bits from the projects drifting at the edges */
+/* the sides on a wide screen (gutter.js): the page's index on the left, bits from the projects drifting at the edges */
 .rail, .drift { display: none; }
-@media (min-width: 1040px) {
+@media (min-width: 1280px) {
   html:not(.tcg) .rail, html:not(.tcg) .drift { display: block; transition: opacity 300ms var(--ease), visibility 0s; }
   html:not(.tcg) .drift {
     position: fixed; inset: 0 0 calc(var(--ground-h) + var(--lane) + env(safe-area-inset-bottom, 0px)); overflow: hidden; pointer-events: none;
@@ -817,15 +886,15 @@ html.switched .grid .ico { animation: none; }
     mask-image: linear-gradient(transparent, #000 48px, #000 calc(100% - 24px), transparent);
   }
   html:not(.tcg) .rail {
-    position: fixed; z-index: 1; right: calc(50% + 236px);
+    position: fixed; z-index: 1; right: calc(50% + var(--col) / 2 + 24px);
     top: calc((100vh - var(--ground-h) - var(--lane)) / 2); translate: 0 -50%;
   }
 }
 /* each layer is two bands tall (its bits twice), moved by gutter.js at its depth's speed */
 .drift-layer { position: absolute; top: 0; height: 200%; will-change: translate; }
-.drift-layer.l { left: 0; width: calc(50% - 430px); }
-.drift-layer.r { right: 0; width: calc(50% - 240px); }
-@media (max-width: 1239px) { .drift-layer.l { display: none; } }
+.drift-layer.l { left: 0; width: calc(50% - var(--col) / 2 - 200px); }
+.drift-layer.r { right: 0; width: calc(50% - var(--col) / 2 - 24px); }
+@media (max-width: 1719px) { .drift-layer.l { display: none; } }
 .bit { position: absolute; white-space: nowrap; color: var(--muted); letter-spacing: .04em; }
 .d0 .bit { font-size: 10px; opacity: .18; }
 .d1 .bit { font-size: 12px; opacity: .28; }
@@ -857,12 +926,11 @@ html.switched .grid .ico { animation: none; }
 .rail.scrolled .rail-hint { opacity: 0; }
 .rail.scrolled .rail-hint::after { animation-play-state: paused; }
 
-/* reduced motion, softer: the name and icons fade without moving; the bits stay put (gutter.js); the hint's line holds still */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.tcg) h1.name .ch { translate: none; rotate: none; scale: none; }
-  html:not(.tcg) h1.name .ch, html:not(.tcg) .grid .ico { animation: fade 200ms ease-out both; }
-  html.switched h1.name .ch, html.switched .grid .ico { animation: none; }
-  .btn:hover .ico { transform: none; }
-  .rail-hint::after { animation: none; }
-  .rail-mark, .rail button { transition: none; }
-}
+/* calm: the name and icons fade without moving; the bits stay put (gutter.js); the hint's line holds still */
+html.calm:not(.tcg) h1.name .ch { translate: none; rotate: none; scale: none; }
+html.calm:not(.tcg) h1.name .ch, html.calm:not(.tcg) .grid .ico { animation: fade 200ms ease-out both; }
+html.calm.switched h1.name .ch, html.calm.switched .grid .ico { animation: none; }
+html.calm .btn:hover .ico { transform: none; }
+html.calm .rail-hint::after { animation: none; }
+html.calm :is(.rail-mark, .rail button) { transition: none; }
+

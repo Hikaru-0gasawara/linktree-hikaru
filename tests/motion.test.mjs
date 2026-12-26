@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { letterVars } from '../site/split.js';
 import { scatter, driftY } from '../site/gutter.js';
 import { STRINGS } from '../site/i18n.js';
-import { pageTarget } from '../site/pager.js';
-import { shownAt, arrival } from '../site/reveal.js';
+import { follow } from '../site/glide.js';
+import { enterAt, pictureAt } from '../site/reveal.js';
+import { waypoints } from '../site/ribbon.js';
 
 test('letterVars: index, distance from the middle letter, and its size', () => {
   assert.deepEqual(letterVars(3).map(({ d }) => d), [-1, 0, 1]);
@@ -32,33 +33,32 @@ test('the index and its hint are translated', () => {
   for (const l of Object.keys(STRINGS)) for (const k of ['railLabel', 'scrollHint', 'railMtg']) assert.ok(STRINGS[l][k], `${l}.${k}`);
 });
 
-test('pageTarget: one card per gesture, a tall card scrolls to its edge first', () => {
-  const stops = [0, 800, 1600, 2400];
-  assert.equal(pageTarget(stops, 0, 800, 1, 2400), 800);
-  assert.equal(pageTarget(stops, 800, 800, -1, 2400), 0);
-  assert.equal(pageTarget(stops, 2400, 800, 1, 2400), 2400); // the last card stays
-  assert.equal(pageTarget(stops, 0, 800, -1, 2400), 0);
-  const tall = [0, 1200, 2000]; // the first card is 1200 tall in an 800 screen
-  assert.equal(pageTarget(tall, 0, 800, 1, 2000), null); // scroll inside it
-  assert.equal(pageTarget(tall, 400, 800, 1, 2000), 1200); // at its bottom: next card
-  assert.equal(pageTarget(tall, 400, 800, -1, 2000), null); // back up inside it
+test('follow: eases to its place without passing it, along the same path at any frame rate', () => {
+  let at60 = 0, at120 = 0;
+  for (let i = 0; i < 30; i++) at60 = follow(at60, 100, 1000 / 60, 120);
+  for (let i = 0; i < 60; i++) at120 = follow(at120, 100, 1000 / 120, 120);
+  assert.ok(Math.abs(at60 - at120) < 1e-9 && at60 > 95 && at60 < 100, `${at60} ${at120}`);
 });
 
-test('arrival: a card replays each time it comes back, from either direction', () => {
-  const view = 658, h = 658;
-  assert.equal(shownAt(0, h, view), 1);
-  assert.equal(shownAt(-h, h, view), 0); // passed, above
-  assert.equal(shownAt(h, h, view), 0); // still to come, below
-  assert.equal(shownAt(-h / 2, h, view), 0.5);
-  // down to the next card and back up: gone, then arrives again
-  let away = false;
-  for (const top of [-100, -400, -658]) away = arrival(away, shownAt(top, h, view));
-  assert.equal(away, true);
-  away = arrival(away, shownAt(-600, h, view)); // a sliver back on screen: not yet
-  assert.equal(away, true);
-  away = arrival(away, shownAt(-500, h, view));
-  assert.equal(away, false);
-  // from below, the same
-  away = arrival(true, shownAt(500, h, view));
-  assert.equal(away, false);
+test('enterAt: shut at the bottom edge, open once it has come up its share of the screen', () => {
+  assert.equal(enterAt(800, 800, 0.25), 0);
+  assert.equal(enterAt(700, 800, 0.25), 0.5);
+  assert.equal(enterAt(600, 800, 0.25), 1);
+  assert.equal(enterAt(-300, 800, 0.25), 1); // passed: it stays open
+});
+
+test('pictureAt: the corners are always on one picture, and the next takes over 60% of the way to it', () => {
+  const centers = [200, 1200, 2200];
+  assert.equal(pictureAt(centers, 0), 0);
+  assert.equal(pictureAt(centers, 790), 0);
+  assert.equal(pictureAt(centers, 810), 1);
+  assert.equal(pictureAt(centers, 1790), 1);
+  assert.equal(pictureAt(centers, 9999), 2); // the last one keeps them
+});
+
+test('the ribbon passes behind each picture, and down alternate edges on a phone', () => {
+  const boxes = [[100, 200, 600, 400], [700, 1200, 600, 400]];
+  assert.deepEqual(waypoints(boxes, 1440).map(([x, y]) => [x, y]), [[400, 400], [1000, 1400]]);
+  const [a, b] = waypoints(boxes, 400);
+  assert.ok(a[0] < 40 && b[0] > 360 && a[1] === 400 && b[1] === 1400);
 });

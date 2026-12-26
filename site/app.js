@@ -1,12 +1,12 @@
 import { STRINGS, BIRTH_DATE, ageOn, resumeUrl, loadLang, saveLang } from './i18n.js';
-import { saveTcg, fitScale, IDENTITY } from './tcg.js';
+import { saveTcg, fitScale, serifFit, IDENTITY } from './tcg.js';
 import { deckScale } from './deck.js';
 import { initDeck } from './tcg-dom.js';
 import { initCritters } from './critters.js';
 import { initReveal } from './reveal.js';
 import { splitLetters, splitPanel } from './split.js';
 import { initGutter } from './gutter.js';
-import { initPager } from './pager.js';
+import { initGlide } from './glide.js';
 import { scramble } from './scramble.js';
 
 let storage = null;
@@ -48,6 +48,10 @@ const labelCards = (s) => {
 
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+// plain mode stays calm (fades only) where the system asks for less motion, until the visitor turns it on with the page's own switch,
+// which shows only there; the head script made the first choice
+const calm = () => root.classList.contains('calm');
+const motionBtn = document.querySelector('.motion');
 const toggle = document.querySelector('.tcg-toggle');
 const flipBtn = document.querySelector('.tcg-flip');
 const resetBtn = document.querySelector('.tcg-reset');
@@ -62,7 +66,7 @@ const langEl = document.querySelector('.lang');
 resetBtn.after(langEl);
 const crittersEl = document.querySelector('.critters');
 const track = document.querySelector('.deck-track');
-// plain mode: each project card assembles in its own way as it arrives (reveal.js, styles.css by data-fx); its blocks are numbered (--b),
+// plain mode: each project opens in its own way as it comes up (reveal.js, styles.css by data-fx); its blocks are numbered (--b),
 // its title split into letters and its panel into pieces (split.js)
 const titles = [...document.querySelectorAll('h2.name[data-i18n]')];
 const projects = titles.map((t) => t.closest('.card'));
@@ -73,6 +77,14 @@ for (const card of projects) {
 }
 splitLetters(document.querySelector('h1.name'));
 let labelRail = null;
+
+// --kl (styles.css): the cards' text at the width it was set for, whatever serif the device has
+const pen = document.createElement('canvas').getContext('2d');
+const serif = getComputedStyle(root).getPropertyValue('--serif');
+root.style.setProperty('--kl', serifFit(['', '700 ', 'italic '].map((style) => {
+  pen.font = `${style}100px ${serif}`;
+  return pen.measureText('Aprendo fazendo: monto, testo, meço e refaço').width;
+})));
 
 const focused = () => root.classList.contains('deck-focus');
 // the whole deck shows one face; only a focused card turns on its own
@@ -100,19 +112,26 @@ function setMode(on) {
 }
 
 let current = loadLang(storage, navigator.languages);
-labelRail = initGutter(track, document.querySelector('.rail'), document.querySelector('.drift'), reduced);
+const glideTo = initGlide(track, calm);
+labelRail = initGutter(track, document.querySelector('.rail'), document.querySelector('.drift'), calm, glideTo);
 apply(current);
 setMode(root.classList.contains('tcg'));
 initCritters(crittersEl); // once, for both modes
 const deck = initDeck(track);
-initReveal(track);
-initPager(track, reduced);
+initReveal(track, calm);
 // the turn ripples through the pile, from the current card outwards
 const turnAll = () => deck.controllers.forEach((c, i) => c.turnTo(deckFace(), Math.abs(i - deck.current()) * 45));
 // Flip and Reset act on the focused card, otherwise on the whole deck
 const focusedCtl = () => deck.controllers[deck.current()];
 flipBtn.addEventListener('click', () => { if (focused()) focusedCtl()?.flip(); else { back = !back; turnAll(); } });
 resetBtn.addEventListener('click', () => { if (focused()) focusedCtl()?.reset(); else { back = false; turnAll(); } });
+const showMotion = () => motionBtn.setAttribute('aria-pressed', !calm());
+showMotion();
+motionBtn.addEventListener('click', () => {
+  root.classList.toggle('calm');
+  showMotion();
+  try { storage?.setItem('motion', calm() ? '0' : '1'); } catch {}
+});
 toggle.addEventListener('click', () => {
   const on = !root.classList.contains('tcg');
   saveTcg(storage, on); // only an explicit choice is stored, so the pointer default keeps applying otherwise
@@ -176,7 +195,7 @@ function applyGliding(lang) {
   const blocks = shownCards().flatMap((sl) => [...sl.querySelector('.card').children]);
   const tops = blocks.map((b) => b.offsetTop);
   apply(lang);
-  if (reduced.matches) return;
+  if (root.classList.contains('tcg') ? reduced.matches : calm()) return;
   blocks.forEach((b, i) => {
     const dy = tops[i] - b.offsetTop;
     if (dy) b.animate({ translate: [`0 ${dy}px`, '0 0'] }, { duration: 450, easing: 'cubic-bezier(.2, .7, .2, 1)', composite: 'add' });

@@ -7,10 +7,16 @@ runtime dependencies. Live at https://hikaru-card.vercel.app/.
 ## What's on the page
 
 - **Two ways to browse**
-  - **Plain mode** (the default on touch screens): the cards are stacked down the page, and each scroll, swipe or key press
-    turns one card (`pager.js`). Card content rises into place as it scrolls in (`reveal.js`), and titles assemble letter by
-    letter (`split.js`). From 1040 px wide, an index of every card sits beside the deck. It lights the current card and
-    jumps to any card on click. Small pieces of the projects drift in the empty margins (`gutter.js`).
+  - **Plain mode** (the default on touch screens): one continuous page that scrolls freely, without stops. The scroll
+    position drives the motion: pictures open, titles assemble letter by letter (`split.js`) and the rest follows at the
+    hand's own pace, back and forth, and what is half open finishes when the scroll rests (`reveal.js`). Four gold corners fly
+    from Hikaru's photo to each project's picture, taking its colour, and on to the printed cards. The mouse wheel and the
+    keys glide instead of jumping (`glide.js`). From 1280 px wide, an index of every card sits beside the page. It lights the
+    current card and glides to any card on click. Small pieces of the projects drift in the empty margins (`gutter.js`).
+    Behind everything, a ribbon of light threads weaves down the page from picture to picture in each project's colour. Only
+    the scroll moves it: it twists, ripples and trails behind the page, then eases out and lies still (`ribbon.js`, WebGL).
+    Where the system asks for reduced motion the page is still, and an **Animações** button turns the motion on (saved in
+    `localStorage`).
   - **TCG mode** (the default on mouse and trackpad devices; switch it with the **TCG** button): each card is a 3D object.
     Drag to turn it, **Flip** to see its back, **Reset** to straighten it. Scrolling leafs through the deck: the top card
     arcs away onto the passed pile and the next swings in from under it (`tcg.js`, `deck.js`, `tcg-dom.js`). Your choice is
@@ -84,8 +90,9 @@ site/                  everything that is served
   scramble.js          the language switch: characters scrambling into the new language
   deck.js              pure deck math: card poses, spring
   tcg.js / tcg-dom.js  3D card rotation (quaternions) and the TCG-mode deck in the page
-  pager.js             plain mode: one card per gesture
-  reveal.js / split.js plain-mode scroll motion and letter-by-letter titles
+  glide.js             plain mode: the wheel and the keys ease the page along
+  reveal.js / split.js plain-mode scroll motion, the flying corners, letter-by-letter titles
+  ribbon.js            plain mode: the ribbon of light threads behind the page (WebGL)
   gutter.js            plain mode on wide screens: the card index and the drifting margins
   critters.js          pixel-art walkers
   tricks.js            what each walker does when shaken
@@ -93,7 +100,7 @@ site/                  everything that is served
   img/  fonts/  resume/
 scripts/               strip-phone.py (résumés), build-mtg-cards.py (Magic cards)
 tests/                 node:test suites, one per module, plus page.test.mjs for the markup
-design/                source art: card backs, logo and icons; magic-frame/: the Magic cards' blueprint, prompts and complete versions; critters/: the pets and the pixel characters; logo/hikari-cards.svg: the site's icon, 光 with a hand of cards for its top strokes
+design/                source art: card backs, logo and icons; magic-frame/: the Magic cards' blueprint, prompts and complete versions; critters/: the pets and the pixel characters; pictures/: plain mode's project pictures; logo/hikari-cards.svg: the site's icon, 光 with a hand of cards for its top strokes
 docs/                  design specs and implementation plans (docs/superpowers), decisions (docs/adr), agent notes (docs/agents)
 vercel.json            Vercel: serve ./site as is, clean URLs
 wrangler.jsonc         Cloudflare Workers static assets: serve ./site

@@ -70,9 +70,8 @@ test('springStep: exact for any step size, settles without overshoot', () => {
 test('deckScale', () => {
   near(deckScale(1440, 900, 70), 1);
   near(deckScale(1366, 650, 70), 478 / 642); // a short laptop: the height left over the lane
-  near(deckScale(390, 844, 56), 390 * 0.76 / 460); // narrow: the iPhone 17 proportion
-  near(deckScale(320, 568, 56), 320 * 0.76 / 460);
-  near(deckScale(402, 874, 56), 306 / 460); // the iPhone 17 itself: both rules agree
+  near(deckScale(360, 690, 56), 360 * 0.88 / 460); // a phone: 88% of the width
+  near(deckScale(320, 480, 56), 322 / 642); // a very short one: the height decides
 });
 
 test('progressFrom clamps to [0, n-1]', () => {

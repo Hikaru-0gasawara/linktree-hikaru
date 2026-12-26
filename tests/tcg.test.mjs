@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  IDENTITY, loadTcg, saveTcg, fitScale, quatFromDrag, applyDrag, quatToCss, facingFront, flipTarget, slerp,
+  IDENTITY, loadTcg, saveTcg, fitScale, serifFit, quatFromDrag, applyDrag, quatToCss, facingFront, flipTarget, slerp,
 } from '../site/tcg.js';
 
 // q and -q are the same rotation, so compare up to sign
@@ -33,6 +33,12 @@ test('saveTcg ignores errors and round-trips', () => {
   assert.equal(loadTcg(s, false), true);
   saveTcg(s, false);
   assert.equal(loadTcg(s, true), false);
+});
+
+test('serifFit: a wider serif shrinks to Palatino\'s width, by its widest style; Palatino and narrower ones stay', () => {
+  assert.equal(serifFit([2033, 2076, 1799]), 1);
+  assert.equal(serifFit([1846, 1941, 1700]), 1);
+  assert.equal(serifFit([2033, 2076 * 1.25, 1799]), 0.8);
 });
 
 test('fitScale', () => {

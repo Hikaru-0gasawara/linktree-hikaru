@@ -1,5 +1,5 @@
-// Plain mode on a wide screen (styles.css shows these from 1040px): the empty sides beside the card column.
-//   .rail   the deck's index beside the card: one button per card, the current one lit, a line filling with the scroll
+// Plain mode on a wide screen (styles.css shows these from 1280px): the empty sides beside the page's column.
+//   .rail   the page's index on the left: one button per card, the current one lit, a line filling with the scroll
 //   .drift  small bits from the projects floating in three depths at the outer edges, moving with the scroll at different speeds
 // One scroll handler, one frame: a translate per drift layer and the rail's fill; the current card only when it changes.
 import { STRINGS } from './i18n.js';
@@ -30,7 +30,7 @@ const railName = (slot, s) => {
   return slot.dataset.card === 'hikaru' ? 'Hikaru' : s[slot.dataset.rail];
 };
 
-export function initGutter(track, rail, drift, reduced) {
+export function initGutter(track, rail, drift, calm, glideTo) {
   const root = document.documentElement;
   const slots = [...track.querySelectorAll('.deck-slot')];
   const cards = slots.map((sl) => sl.querySelector('.card'));
@@ -45,7 +45,7 @@ export function initGutter(track, rail, drift, reduced) {
   const hint = Object.assign(document.createElement('p'), { className: 'rail-hint' });
   const buttons = slots.map((sl, i) => {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
-    b.addEventListener('click', () => track.scrollTo({ top: tops[i], behavior: reduced.matches ? 'auto' : 'smooth' }));
+    b.addEventListener('click', () => glideTo(i ? tops[i] + (cards[i].offsetHeight - track.clientHeight) / 2 : 0)); // in the middle of the screen
     list.append(document.createElement('li'));
     list.lastChild.append(b);
     return b;
@@ -77,7 +77,7 @@ export function initGutter(track, rail, drift, reduced) {
     if (!shown) return; // card mode or a narrow screen: the sides are hidden
     const y = track.scrollTop, view = track.clientHeight, max = track.scrollHeight - view;
     fill.style.scale = `1 ${max > 0 ? (y / max).toFixed(4) : 0}`;
-    if (!reduced.matches) for (const { layer, speed } of layers) layer.style.translate = `0 ${driftY(y, speed, bandH).toFixed(1)}px`;
+    if (!calm()) for (const { layer, speed } of layers) layer.style.translate = `0 ${driftY(y, speed, bandH).toFixed(1)}px`;
     let i = 0;
     while (i + 1 < tops.length && tops[i + 1] <= y + view / 2) i++;
     if ((y > 24) !== rail.classList.contains('scrolled')) rail.classList.toggle('scrolled');

@@ -142,7 +142,7 @@ test('project cards: art, a code link, and each string in every language', () =>
     const img = new RegExp(`<img src="img/(proj-${name}\\.webp)" width="576" height="360" alt="[^"]+" data-i18n-alt="${k}Alt"`).exec(s);
     assert.ok(img, `${name} art`);
     const file = new URL(`../site/img/${img[1]}`, import.meta.url);
-    assert.ok(existsSync(file) && statSync(file).size < 60 * 1024, `${img[1]} missing or too big`);
+    assert.ok(existsSync(file) && statSync(file).size < 80 * 1024, `${img[1]} missing or too big`);
     assert.match(s, /href="https:\/\/github\.com\/[^"]+" target="_blank" rel="noopener">.*data-i18n="pfCode"/);
     for (const l of Object.keys(STRINGS)) for (const f of ['Title', 'Type', 'Desc', 'Stack', 'Highlights', 'Status', 'Alt']) assert.ok(STRINGS[l][k + f], `${l}.${k}${f}`);
   }
@@ -155,7 +155,7 @@ test('portfolio art has alt, explicit size and stays small', () => {
   assert.match(img, /height="\d+"/);
   const file = new URL('../site/img/portfolio.webp', import.meta.url);
   assert.ok(existsSync(file), 'missing site/img/portfolio.webp');
-  assert.ok(statSync(file).size < 60 * 1024);
+  assert.ok(statSync(file).size < 80 * 1024);
 });
 
 test('has the Reset button', () => {

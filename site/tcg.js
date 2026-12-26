@@ -16,6 +16,10 @@ export function saveTcg(storage, on) {
   try { storage.setItem('tcg', on ? '1' : '0'); } catch {}
 }
 
+// the card's text is set for Palatino. widths: the same line in the device's own serif, regular, bold and italic, at 100px;
+// returns the size that brings the widest of the three back to Palatino's width (never bigger)
+export const serifFit = (widths, palatino = [2033, 2076, 1799]) => Math.min(1, ...widths.map((w, i) => palatino[i] / w));
+
 export const fitScale = (vw, vh, lane) => Math.min((vw - 32) / CARD_W, (vh - 102 - lane) / CARD_H, 1.25);
 
 export function quatMul([ax, ay, az, aw], [bx, by, bz, bw]) {

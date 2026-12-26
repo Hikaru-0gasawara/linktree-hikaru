@@ -201,7 +201,7 @@ export function initCritters(container) {
     c.busy = true;
     setTimeout(() => { c.busy = false; }, TRICKS[c.trick](c, { ...stage, floor: ground() }));
   }
-  // all in the capture phase: while a critter is in hand, the deck and the pager never see the pointer
+  // all in the capture phase: while a critter is in hand, the deck and the page never see the pointer
   addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button) return;
     dragged = false;

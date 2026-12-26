@@ -27,11 +27,15 @@ try { if (sessionStorage.entered) document.documentElement.classList.add('no-ent
 // card mode: stored choice wins, else on for fine-pointer hover devices
 let tcg = matchMedia('(hover: hover) and (pointer: fine)').matches;
 try { const v = localStorage.getItem('tcg'); if (v === '1' || v === '0') tcg = v === '1'; } catch {}
+// plain mode's motion: calm where the system asks for less, unless its own switch was turned on (app.js)
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+try { if (localStorage.getItem('motion') === '1') calm = false; } catch {}
+document.documentElement.classList.toggle('calm', calm);
 if (tcg) try {
   const r = document.documentElement;
   r.classList.add('tcg');
   // deck scale (deckScale in deck.js) before first paint; app.js overrides it on .tcg-fit once loaded
-  const s = Math.min(Math.max(innerWidth * 0.76, innerWidth - 96) / 460, (innerHeight - 160) / 642, 1.1);
+  const s = Math.min(innerWidth * 0.88 / 460, (innerHeight - 160) / 642, 1);
   r.style.setProperty('--s', s);
   r.style.setProperty('--ds', s); // the control bar's width and place follow the deck's card
 } catch {}
@@ -39,6 +43,8 @@ if (tcg) try {
 <script type="module" src="app.js"></script>
 </head>
 <body>
+<button class="tcg-toggle" type="button" aria-pressed="false" aria-label="TCG: modo carta">TCG</button>
+<button class="motion" type="button" aria-pressed="false" data-i18n="motion">Animações</button>
 <button class="tcg-flip" type="button"><span data-i18n="flip">Virar</span></button>
 <button class="tcg-reset" type="button"><span data-i18n="reset">Resetar</span></button>
 <button class="deck-close" type="button" aria-label="Fechar"><span aria-hidden="true">✕</span></button>
@@ -47,8 +53,6 @@ if (tcg) try {
 <div class="ground enter-fade" aria-hidden="true"></div>
 <div class="critters" aria-hidden="true"></div>
 <main class="deck-track">
-<!-- inside the scroller: in plain mode it scrolls away with the page instead of floating over the text -->
-<button class="tcg-toggle" type="button" aria-pressed="false" aria-label="TCG: modo carta">TCG</button>
 <div class="tcg-stage"><div class="tcg-fit"><div class="deck">
 <div class="deck-slot" data-card="hikaru"><div class="tcg-card">
 <article class="card face-front mf">
@@ -98,7 +102,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="portfolio"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/portfolio.webp" width="576" height="360" alt="Primeira tela do portfólio: menu de idiomas em pixel art" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/portfolio.webp" width="576" height="360" alt="Ilustração realista do quarto do portfólio à noite: fliperamas no centro, TV de tubo com um terminal verde, cama, bancada de eletrônica e pebolim" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="pfTitle">Portfólio</h2>
 
@@ -124,7 +128,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="aquasense"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/proj-aquasense.webp" width="576" height="360" alt="Ilustração do AquaSense: ESP32 com LCD mostrando pH e ORP, sondas na piscina, bomba e coletor solar, e o painel ao vivo no celular via MQTT" data-i18n-alt="aqAlt" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/proj-aquasense.webp" width="576" height="360" alt="Ilustração realista do AquaSense na borda de uma piscina: ESP32 e LCD com pH e ORP numa caixa aberta, sondas na água, o painel no celular e o coletor solar ao fundo" data-i18n-alt="aqAlt" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="aqTitle">AquaSense</h2>
 
@@ -150,7 +154,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="ecos"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/proj-ecos.webp" width="576" height="360" alt="Sala do ECOS em pixel art: um guardião encapuzado com uma tela no rosto diante de uma porta trancada" data-i18n-alt="ecAlt" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/proj-ecos.webp" width="576" height="360" alt="Ilustração realista de uma sala do ECOS: a estátua de um guardião encapuzado, com uma tela no lugar do rosto, diante de uma porta trancada, e “FUJA” riscado na parede" data-i18n-alt="ecAlt" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="ecTitle">ECOS</h2>
 
@@ -175,7 +179,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="ferrovia"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/proj-ferrovia.webp" width="576" height="360" alt="Mapa da rede no Ferrovia: as linhas coloridas de São Paulo com os trens em circulação" data-i18n-alt="feAlt" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/proj-ferrovia.webp" width="576" height="360" alt="Ilustração realista de um centro de controle ferroviário à noite: o mapa das linhas de São Paulo do Ferrovia num telão, a mesa de operação e o pátio de trens pela janela" data-i18n-alt="feAlt" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="feTitle">Ferrovia</h2>
 
@@ -200,7 +204,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="fabio"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/proj-fabio.webp" width="576" height="360" alt="Tela inicial de Procurando o Fábio: o título sobre o fundo do mar e a piranha Nikolau" data-i18n-alt="fbAlt" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/proj-fabio.webp" width="576" height="360" alt="Ilustração realista do fundo do mar de Procurando o Fábio: a piranha Nikolau entre algas e pedras, uma trilha de conchas na areia e a orca Zed ao longe" data-i18n-alt="fbAlt" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="fbTitle">Procurando o Fábio</h2>
 
@@ -225,7 +229,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="cofre"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/proj-cofre.webp" width="576" height="360" alt="LCD 16×2 do cofre mostrando Safe Locked! entre cadeados e a senha sendo digitada, sobre um teclado 3×4" data-i18n-alt="cfAlt" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/proj-cofre.webp" width="576" height="360" alt="Ilustração realista do cofre numa bancada: LCD 16×2 com Safe Locked! entre cadeados e a senha sendo digitada, teclado 3×4, ESP32 na protoboard e um servo" data-i18n-alt="cfAlt" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="cfTitle">Cofre IoT</h2>
 
@@ -250,7 +254,7 @@ if (tcg) try {
 </div></div>
 <div class="deck-slot" data-card="mylarplist"><div class="tcg-card">
 <article class="card face-front mf">
-  <div class="art enter-lead"><img src="img/proj-mylarplist.webp" width="576" height="360" alt="Tela inicial do MyLarpList: o que continuar, com progresso e botão +1, e sugestões feitas a partir das notas, com obras inventadas" data-i18n-alt="mlAlt" loading="lazy"></div>
+  <div class="art enter-lead"><img src="img/proj-mylarplist.webp" width="576" height="360" alt="Ilustração realista de uma mesa à noite com o MyLarpList aberto no monitor, entre livros, discos, fones, controle, câmera e um caderno; as obras na tela são inventadas" data-i18n-alt="mlAlt" loading="lazy"></div>
 
   <h2 class="name pf-title enter-lead" data-i18n="mlTitle">MyLarpList</h2>
 
