@@ -21,12 +21,7 @@ A printed Magic-style card that presents Hikaru, with a "how to summon" back car
 _Avoid_: Cartão de visita (when writing in English), MTG card
 
 **Single Magic card**:
-A Magic-style card shown on its own that is not a business card, such as the Kōgen cards.
-
-**Magic group**:
-Every Magic-format card (business cards, single cards, the sets of three) sharing the deck's last place, opened as a fan;
-Hikaru's Magic business card is on top, and plain mode shows only that one.
-_Avoid_: Card group (there is only one now), trio, pack
+A Magic-style card shown on its own that is not a business card, such as Kōgen, Keeper of the Root.
 
 **Soft skills**:
 The short personal traits shown as chips on Hikaru's card, limited to two rows.
@@ -43,8 +38,16 @@ The scrolling way of browsing, one card per gesture, the default on touch screen
 _Avoid_: Scroll mode, mobile mode
 
 **Magic frame**:
-The Magic: The Gathering–style card front in the vintage newspaper showcase style (masthead with the mana cost, headline bar, art window, type line, text box, collector strip) that replaces the look of Hikaru's card and of every project card, present and future, in TCG mode. The card keeps all of its content.
+The Magic: The Gathering–style front of Hikaru's card and of every project card, present and future, in TCG mode: a full-art card, its art running to every edge, with the name, type line and text on solid plates, the mana cost at the end of the name bar and a black collector strip. The card keeps all of its content.
 _Avoid_: Skin, theme
+
+**Blueprint**:
+The flat drawing of a complete card (every plate, word and mana symbol in place) that the finished Magic frame is generated from.
+_Avoid_: Template, mockup
+
+**Language scramble**:
+The language switch: every visible letter scrambles in place, then the letters settle one by one in the new language, left to right in Portuguese and English, right to left in Japanese.
+_Avoid_: Crossfade, glitch
 
 **Color identity**:
 The Magic colors (white, blue, black, red, green, or colorless artifact) a card's frame is dressed in, chosen freely to suit the card.

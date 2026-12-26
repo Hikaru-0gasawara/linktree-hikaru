@@ -1,6 +1,6 @@
 // Deck pose math: each card's pose is a pure function of progress p.
 // narrow phones keep the iPhone 17's proportion (the card is about 76% of the width) instead of losing a fixed 96px
-export const deckScale = (vw, vh) => Math.min(Math.max(vw * 0.76, vw - 96) / 460, (vh - 160) / 642, 1.1);
+export const deckScale = (vw, vh, lane) => Math.min(Math.max(vw * 0.76, vw - 96) / 460, (vh - 102 - lane) / 642, 1);
 
 export const progressFrom = (scroll, stop, n) => Math.min(Math.max(scroll / stop, 0), n - 1);
 
@@ -37,24 +37,4 @@ export function poseFor(i, p, reduced = false) {
 export function springStep(pos, vel, target, dt, omega) {
   const e = pos - target, k = Math.exp(-omega * dt), c = vel + omega * e;
   return [target + (e + c * dt) * k, (vel - omega * c * dt) * k];
-}
-
-// a card group's fan, like a hand of cards: neighbours sit `spread` card widths apart (tighter on phones) and each turns
-// fanTurn(spread) degrees more about its bottom edge
-export const fanTurn = (spread) => 7 * spread / 0.62;
-
-// the card scale that fits the open fan across the screen, counting the outer cards' turned top corners
-export function fanLayout(vw, vh, n) {
-  // a big hand overlaps more: the fan never spans more than 2 (phone) or 3 card widths of offsets
-  const spread = n > 1 ? Math.min(vw < 700 ? 0.3 : 0.62, (vw < 700 ? 2 : 3) / (n - 1)) : 0;
-  const t = fanTurn(spread) * (n - 1) / 2 * Math.PI / 180;
-  const width = (n - 1) * spread + 2 * (0.5 * Math.cos(t) + (642 / 460) * Math.sin(t)); // in card widths
-  return { s: Math.min(deckScale(vw, vh) * 0.86, (vw - 24) / (460 * width)), spread };
-}
-
-// card i of n in the open fan: x, y in card widths, rz in degrees; the middle card stands upright
-export function fanPose(i, n, spread) {
-  const k = i - (n - 1) / 2;
-  const u = k * spread / 0.62; // the arc keeps its shape however tight the hand: a three-card fan's drop per desktop step
-  return { x: k * spread, y: 0.03 * u * u, rz: k * fanTurn(spread) };
 }

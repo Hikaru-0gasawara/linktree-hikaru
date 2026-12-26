@@ -1,8 +1,55 @@
-# Magic frame prompts (Higgsfield, GPT Image 2.6, 736x1024, quality high, 1k)
+# Magic frame prompts (Higgsfield, GPT Image 2.6)
 
-## Current: the newspaper showcase (2026-11)
+## Current: full art (2026-12; 1088x1520, quality high, 2k)
 
-The frames now follow seven real Magic cards in the vintage "breaking news" newspaper showcase style (sent by Hikaru as
+`python design/magic-frame/template.py <out-dir>` draws each card's blueprint: the whole card, flat, with the site's own
+Portuguese text, the mana cost and the plates in the card's colours. Each card then takes two passes.
+
+**Pass 1, the complete card.** References: the blueprint; the project's picture (AquaSense, ECOS, Ferrovia, Fábio, IoT Safe);
+for MyLarpList, the app's icon; for Hikaru, his previous card art and his portrait.
+
+```
+Finish image 1 into the complete front of a premium full-art, borderless fantasy trading card, printed quality. Image 1 is
+the card's finished BLUEPRINT and a strict layout: keep every bar, box, plaque, mana pip and line of text exactly where it is
+and exactly the same size; do not move, resize, add or remove any.
+FRAME: the name bar, type bar, text box and {PLAQUES} are SOLID, OPAQUE plates (almost no transparency) in {COLOUR} with a
+subtle engraved grain, softly bevelled edges and a thin {LINE} metallic pinline. The bottom strip is black. TEXT: typeset every
+word exactly as written in image 1, same places, correct Portuguese accents: name and type line in a bold flared fantasy
+display serif, rules text in a classic book serif, labels in bold italic, {INK} ink. MANA COST at the right end of the name
+bar, {MANA}.
+ART: replace the grey 'FULL-BLEED ART' area with a hand-painted illustration that runs to every edge of the card, behind and
+around the plates, and fades into the black strip: fine ink linework with rich gouache and watercolour washes, dramatic light,
+delicate floating details. Subject, kept between the name bar and the type bar and large: {SUBJECT}. No readable text in the
+picture, no logos, no watermark, no signature.
+```
+
+**Pass 2, the frame the site uses.** Reference: the pass 1 result.
+
+```
+Edit image 1: remove every piece of typeset text from the card's plates and change nothing else. The name bar keeps its {MANA}
+at the right end exactly as they are but loses the name. The type bar, the text box, {PLAQUES} and the black bottom strip
+become empty, showing only their clean plate texture. Every plate, plaque, pinline, bevel and pip stays in exactly the same
+position, size and colour. The illustration stays identical, pixel for pixel. No letters, words or numbers anywhere on the
+plates or the black strip.
+```
+
+| card | plates, pinline | subject | pass 1 (full) | pass 2 (frame) |
+|---|---|---|---|---|
+| hikaru | bronze-gold, bright gold | Hikaru raising a star whose five ribbons become servers, a padlock and shield, and graphs; brass robots | 7095d887-dbe4-4aa9-85d6-74cd855a6e13 | b7a28aea-d319-4d0c-afad-f860f97e92a3 |
+| portfolio | crimson, electric blue | a bedroom that pixels from a CRT are assembling: skill tree, arcade, secret passage to a lab | 3992a157-79b5-4623-b687-0f6b8e9ee155 | 2ac9da63-aff9-4d17-9749-c714083e7d8c |
+| aquasense | teal-green, pale green | a pool with three probes, the ESP32 and its LCD, the solar collector, the live dashboard, a water koi | 40844e3d-29fe-4db3-9d23-0a9fc67bc1eb | 4c7af9d3-43a5-44b8-a012-bb0c29d4c74d |
+| ecos | violet charcoal, cyan | the screen-faced guardian before the locked door, four adventurers with lanterns | de3b3781-2d46-4882-8e6e-45420e2247d8 | 0df67080-9fcc-4d66-a88b-f7e45fc6ed5f |
+| ferrovia | ivory, signal red | the network map as a constellation, its lines becoming tracks and trains | 9e408437-c48f-40e4-8bdd-eb92ba7bbe51 | f231ed6b-31b7-4807-ad09-4ea82758ff53 |
+| fabio | navy, warm orange | Nikolau following golden clues, the orca Zed behind him | 28bc63a1-ac0e-4f1a-af28-3f1738b4c2fb | 32b1b468-ee3f-4762-8818-7582657d453d |
+| cofre | gunmetal, silver | the vault door with its LCD, keypad, servo and ESP32 | f231035b-1497-454d-9754-8fc290874b05 | 6f2d8d5e-cbbc-45af-9ab6-6ed654aeb1b5 |
+| mylarplist | midnight indigo, lilac | the keeper wearing the app's mask, a list of light with one object for each of the 12 media types, a theatre-library closed under a glass dome (private) | 0b5b7621-a3f5-4302-8791-fbc1a8ff029b | 4765675a-c142-46e1-b3fe-7140dcc1e067 |
+
+MyLarpList's pass 2 also turned the six-pointed crystal into a five-pointed star. Ferrovia's pass 1 misspelled the name ("Ferrovía") and put letters on the mana; pass 2 asked for a flame and a sun instead, and
+the site writes the name itself. Everything below is the history of the earlier frames (736x1024, 1k).
+
+## The newspaper showcase (2026-11, replaced)
+
+The frames followed seven real Magic cards in the vintage "breaking news" newspaper showcase style (sent by Hikaru as
 references; not kept in the repo). `template.py` draws that layout: masthead with the mana cost on the right, headline
 bar, art window, type line, text box, P/T box (Hikaru only), black collector strip. The masthead reads THE HIKARU HERALD,
 an original name. Hikaru's frame came first (blank template + the seven references); every project frame then used its
@@ -30,7 +77,7 @@ is an ink illustration in the same newspaper style, gold duotone, drawn from his
 seven and a half heads), arms crossed on a São Paulo street; the site crops it around him. The project cards keep their
 own pictures, printed as a duotone in the card's colour by CSS (`--tint`).
 
-Everything below is the history of the earlier, classic frame.
+The rest is the history of the first, classic frame.
 
 References: image 1 = the card's geometry template (`template.py <card>`), image 2 = `style-reference.png` (the front of
 Hikaru's original Magic business card, the "book cover" classic frame). One variant per card. See docs/adr/0001.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { STRINGS, resumeUrl } from '../site/i18n.js';
 
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
@@ -83,24 +83,17 @@ const CODE = 'https://github.com/Hikaru-0gasawara/Portifolio';
 const slots = html.split('<div class="deck-slot"').slice(1);
 const slot = (name) => slots.find((s) => s.startsWith(` data-card="${name}"`)) ?? '';
 
-test('deck: Hikaru first, then project cards, then one group with every Magic-format card, always last', () => {
-  assert.deepEqual(slots.map((s) => / data-card="([^"]+)"/.exec(s)[1]), ['hikaru', 'portfolio', 'aquasense', 'ecos', 'ferrovia', 'fabio', 'cofre', 'magic']);
-  const magic = slot('magic');
-  assert.match(magic, /^ data-card="magic" data-group>/);
-  const labels = [...magic.matchAll(/<div class="tcg-card" data-label="(\w+)">/g)].map((m) => m[1]);
-  // Hikaru's Magic business card on top (plain mode shows only it), then the business cards, the single cards, the sets
-  assert.deepEqual(labels, ['mtgLabel', 'cardArchLabel', 'cardWantedLabel', 'cardPulpLabel', 'prompterLabel', 'rogueLabel', 'grandLabel',
-    'kogenLabel', 'pjLabel', 'claudeLabel', 'arcLabel', 'pjkLabel', 'koshinLabel']);
-  assert.match(magic, new RegExp(`<span class="group-badge" aria-hidden="true">×${labels.length}</span>`));
+test('deck: Hikaru first, then project cards, then the printed Magic cards, always last, each in a slot of its own', () => {
+  assert.deepEqual(slots.map((s) => / data-card="([^"]+)"/.exec(s)[1]),
+    ['hikaru', 'portfolio', 'aquasense', 'ecos', 'ferrovia', 'fabio', 'cofre', 'mylarplist', 'mtg-hikaru', 'mtg-kogen']);
   for (const s of slots) {
-    assert.match(s, /class="tcg-card"/);
-    if (/ data-group>/.test(s)) {
-      const items = s.split('<div class="fan-item"').slice(1);
-      items.forEach((it, i) => {
-        assert.ok(it.startsWith(` style="--i: ${i}"><div class="tcg-card" data-label="`), it.slice(0, 80));
-        assert.match(it, /class="card face-front mtg"/);
-        assert.match(it, /class="face-back mtg"><img src="img\/(mtg-[a-z-]+-back|card-back)\.webp"/);
-      });
+    assert.equal([...s.matchAll(/class="tcg-card"/g)].length, 1);
+    const [, name, rail] = /^ data-card="([\w-]+)"(?: data-rail="(\w+)")?>/.exec(s);
+    if (name.startsWith('mtg-')) {
+      assert.ok(rail in STRINGS.pt, `${name}: rail label`);
+      assert.ok(/data-label="(\w+)"/.exec(s)[1] in STRINGS.pt, `${name}: label`);
+      assert.match(s, /class="card face-front mtg"/);
+      for (const side of ['front', 'back']) assert.ok(s.includes(`img/${name}-${side}.webp`), `${name} ${side}`);
     } else {
       assert.match(s, /class="card face-front mf"/);
       assert.match(s, /class="face-back"><img src="img\/card-back\.webp"/);
@@ -109,9 +102,15 @@ test('deck: Hikaru first, then project cards, then one group with every Magic-fo
   assert.equal([...html.matchAll(/<main\b/g)].length, 1);
 });
 
+test('every image the page, the styles and the critters use exists, and site/img holds nothing else', () => {
+  const [css, critters] = ['styles.css', 'critters.js'].map((f) => readFileSync(new URL(`../site/${f}`, import.meta.url), 'utf8'));
+  const used = new Set([...(html + css + critters).matchAll(/img\/([\w-]+\.(?:webp|jpg))/g)].map((m) => m[1]));
+  assert.deepEqual(readdirSync(new URL('../site/img', import.meta.url)).sort(), [...used].sort());
+});
+
 test('image alt texts are translated', () => {
   const keys = [...html.matchAll(/data-i18n-alt="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(keys.length, 26);
+  assert.equal(keys.length, 10);
   for (const k of keys) assert.ok(k in STRINGS.pt, `unknown key ${k}`);
 });
 
@@ -135,7 +134,7 @@ test('portfolio card has Play and the code link', () => {
 });
 
 test('project cards: art, a code link, and each string in every language', () => {
-  for (const [name, k] of [['aquasense', 'aq'], ['ecos', 'ec'], ['ferrovia', 'fe'], ['fabio', 'fb'], ['cofre', 'cf']]) {
+  for (const [name, k] of [['aquasense', 'aq'], ['ecos', 'ec'], ['ferrovia', 'fe'], ['fabio', 'fb'], ['cofre', 'cf'], ['mylarplist', 'ml']]) {
     const s = slot(name);
     const img = new RegExp(`<img src="img/(proj-${name}\\.webp)" width="576" height="360" alt="[^"]+" data-i18n-alt="${k}Alt"`).exec(s);
     assert.ok(img, `${name} art`);

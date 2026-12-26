@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deckScale, progressFrom, poseFor, springStep, fanLayout, fanPose } from '../site/deck.js';
+import { deckScale, progressFrom, poseFor, springStep } from '../site/deck.js';
 
 function near(a, b, eps = 1e-9) {
   assert.ok(Math.abs(a - b) <= eps, `${a} != ${b}`);
@@ -68,42 +68,15 @@ test('springStep: exact for any step size, settles without overshoot', () => {
 });
 
 test('deckScale', () => {
-  near(deckScale(1440, 900), Math.min(1344 / 460, 740 / 642, 1.1));
-  near(deckScale(390, 844), 390 * 0.76 / 460); // narrow: the iPhone 17 proportion
-  near(deckScale(320, 568), 320 * 0.76 / 460);
-  near(deckScale(402, 874), 306 / 460); // the iPhone 17 itself: both rules agree
+  near(deckScale(1440, 900, 70), 1);
+  near(deckScale(1366, 650, 70), 478 / 642); // a short laptop: the height left over the lane
+  near(deckScale(390, 844, 56), 390 * 0.76 / 460); // narrow: the iPhone 17 proportion
+  near(deckScale(320, 568, 56), 320 * 0.76 / 460);
+  near(deckScale(402, 874, 56), 306 / 460); // the iPhone 17 itself: both rules agree
 });
 
 test('progressFrom clamps to [0, n-1]', () => {
   near(progressFrom(1500, 1000, 2), 1);
   near(progressFrom(500, 1000, 2), 0.5);
   near(progressFrom(-20, 1000, 2), 0);
-});
-
-
-test('fanPose: a hand of cards, symmetric, the middle one upright', () => {
-  const p = [0, 1, 2].map((i) => fanPose(i, 3, 0.5));
-  near(p[1].x, 0); near(p[1].rz, 0); near(p[1].y, 0);
-  near(p[0].x, -0.5); near(p[2].x, 0.5); near(p[0].rz, -p[2].rz); near(p[0].y, p[2].y);
-  assert.ok(p[2].rz > 0 && p[2].y > 0);
-});
-
-test('fanLayout: every corner of the open fan stays on screen, from a 320px phone to a desktop', () => {
-  for (const n of [3, 13]) for (const [vw, vh] of [[320, 568], [360, 640], [402, 874], [768, 1024], [1440, 900]]) {
-    const { s, spread } = fanLayout(vw, vh, n);
-    assert.ok(s > 0 && s <= deckScale(vw, vh), `${vw}: scale ${s}`);
-    const W = 460 * s, H = 642 * s;
-    for (let i = 0; i < n; i++) {
-      const { x, rz } = fanPose(i, n, spread), a = rz * Math.PI / 180;
-      // corners relative to the bottom-centre pivot, turned, then moved to the card's place in the fan
-      for (const [cx, cy] of [[-W / 2, 0], [W / 2, 0], [-W / 2, -H], [W / 2, -H]]) {
-        const px = vw / 2 + x * W + cx * Math.cos(a) - cy * Math.sin(a);
-        assert.ok(px >= 0 && px <= vw, `${vw}: card ${i} corner at ${px.toFixed(1)}`);
-      }
-    }
-  }
-  assert.equal(fanLayout(1440, 900, 1).spread, 0);
-  // a big hand (the Magic group) overlaps more instead of shrinking: still a usable size on a desktop
-  const big = fanLayout(1440, 900, 13);
-  assert.ok(big.spread < 0.62 && big.s > 0.5, JSON.stringify(big));
 });

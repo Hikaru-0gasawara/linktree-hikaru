@@ -32,9 +32,10 @@
   --photo: 116px;
   --gap: clamp(6px, 1.4svh, 16px);
   --ground-h: 46px;
-  --lane: 64px; /* critter lane: the 3x creeper is 60px */
+  --crit: 1; /* the critters' scale: less on a phone, where they are many for the width */
+  --lane: calc(70px * var(--crit)); /* critter lane: the tallest critter is 65px */
 }
-@media (max-width: 599px) { :root { --lane: 44px; } } /* critters.js draws at 2x below 600px: creeper 40px */
+@media (max-width: 599px), (max-height: 499px) { :root { --crit: .8; } }
 @media (min-height: 760px) { :root { --photo: 128px; } }
 @media (max-height: 700px) { :root { --photo: 76px; --gap: 5px; } }
 
@@ -158,6 +159,7 @@ a[href^="mailto:"] { -webkit-touch-callout: default; }
   line-height: .86;
   letter-spacing: -.01em;
   text-align: center;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 h1.name .w { display: block; }
@@ -170,6 +172,7 @@ h1.name .w { display: block; }
 }
 
 .role { color: var(--muted); text-align: center; }
+.legend { display: none; } /* the type line's opening, on the Magic card only */
 
 .panel {
   background: var(--panel); border: 1px solid var(--hair);
@@ -238,9 +241,12 @@ html:not(.tcg) { --slow: 1.5; }
 .btn:active { background: var(--raised); }
 .btn.cta:active { background: var(--gold); filter: brightness(.92); }
 
-/* language crossfade: 75ms out, swap, 75ms in */
-[data-i18n], #ageSuffix, #skills { transition: opacity 75ms linear; }
-.swapping [data-i18n], .swapping #ageSuffix, .swapping #skills { opacity: 0; }
+/* the language switch's scramble (scramble.js): the letter keeps its place unseen and a random one shows over it, so nothing reflows */
+.scr { position: relative; -webkit-text-fill-color: transparent; }
+.scr::before {
+  content: attr(data-c); position: absolute; left: 50%; top: 0; translate: -50% 0; line-height: normal; /* the box of the letter it covers */
+  -webkit-text-fill-color: currentColor; opacity: .75;
+}
 
 /* available-dot pulse: pixel-stepped ring, starts after the entrance */
 .dot::after {
@@ -257,8 +263,8 @@ html:not(.tcg) { --slow: 1.5; }
 }
 
 /* ---- TCG card mode (html.tcg). Off: the wrappers vanish and the page is the plain card ---- */
-.tcg-stage, .tcg-fit, .deck, .deck-slot, .tcg-card, .fan-item { display: contents; }
-.face-back, .tcg-flip, .tcg-reset, .sheen, .deck-stop, .deck-close, .group-badge, .deck-shade { display: none; }
+.tcg-stage, .tcg-fit, .deck, .deck-slot, .tcg-card { display: contents; }
+.face-back, .tcg-flip, .tcg-reset, .sheen, .deck-stop, .deck-close, .deck-shade { display: none; }
 /* variables written every frame (tcg-dom.js, reveal.js) and read only by the element that holds them: not inherited, so a
    change restyles that one element instead of every node inside the card */
 @property --rot { syntax: '*'; inherits: false; }
@@ -295,7 +301,7 @@ html.tcg .tcg-toggle::after { background: var(--raised); border-color: var(--gol
 html.tcg, html.tcg body { overflow: hidden; height: 100%; }
 html.tcg .tcg-toggle, html.tcg .tcg-flip, html.tcg .tcg-reset { position: fixed; }
 html.tcg .tcg-flip, html.tcg .tcg-reset { display: flex; }
-html.deck-focus .deck-close, html.group-open .deck-close { display: flex; position: fixed; }
+html.deck-focus .deck-close { display: flex; position: fixed; }
 /* app.js moves .lang out of the card at load (a transformed ancestor would trap position: fixed) */
 body > .lang { position: fixed; }
 html.tcg body > .lang { z-index: 2; top: max(8px, env(safe-area-inset-top, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
@@ -305,12 +311,12 @@ html:not(.tcg) .tcg-toggle { position: fixed; top: env(safe-area-inset-top, 0px)
 html:not(.tcg) body > .lang { top: env(safe-area-inset-top, 0px); right: max(6px, calc(50% - 194px)); }
 /* card mode on a wide screen: TCG, Flip, Reset and the languages form one bar just above the card, as wide as it, where the eye
    already is. --ds is the deck scale (app.js), so the bar follows the card's top edge: the stage centres the 642px card between
-   the 56px top bar and the 104px bottom reserve. A focused card or an open fan is bigger, so the bar moves up out of its way. */
+   the 56px top bar and the bottom reserve (ground + critter lane). A focused card is bigger, so the bar moves up out of its way. */
 @media (min-width: 720px) {
   html.tcg {
     --bar-w: min(460px * var(--ds, 1), 100vw - 16px);
     --bar-x: calc(50% - var(--bar-w) / 2);
-    --bar-top: max(8px, calc(56px + (100vh - 160px - 642px * var(--ds, 1)) / 2 - 46px));
+    --bar-top: max(8px, calc(56px + (100vh - 56px - var(--ground-h) - var(--lane) - 642px * var(--ds, 1)) / 2 - 46px));
   }
   html.tcg .tcg-toggle, html.tcg .tcg-flip, html.tcg .tcg-reset, html.tcg body > .lang, html.tcg .deck-close {
     top: var(--bar-top); transition: transform 100ms ease-out, translate 300ms var(--ease);
@@ -321,8 +327,7 @@ html:not(.tcg) body > .lang { top: env(safe-area-inset-top, 0px); right: max(6px
   html.tcg body > .lang { right: var(--bar-x); }
   /* focus mode's close: at the end of the bar, beside the languages, clear of the bigger focused card */
   html.tcg .deck-close { right: calc(var(--bar-x) - 52px); }
-  html.deck-focus :is(.tcg-toggle, .tcg-flip, .tcg-reset, .deck-close), html.deck-focus body > .lang,
-  html.group-open :is(.tcg-toggle, .tcg-flip, .tcg-reset, .deck-close), html.group-open body > .lang { translate: 0 calc(8px - var(--bar-top)); }
+  html.deck-focus :is(.tcg-toggle, .tcg-flip, .tcg-reset, .deck-close), html.deck-focus body > .lang { translate: 0 calc(8px - var(--bar-top)); }
 }
 
 /* the deck's scroller, down on mouse, sideways on touch: a sticky stage, so wheel and swipe over the card scroll the track,
@@ -335,11 +340,11 @@ html.tcg .deck-track {
 html.tcg .deck-track::-webkit-scrollbar { display: none; }
 html.tcg .deck-stop { display: block; height: 50%; scroll-snap-align: end; scroll-snap-stop: always; }
 html.tcg .deck-stop:first-child { height: 0; scroll-snap-align: start; }
-/* the card sits between the 56px top bar and the 104px bottom reserve (ground + critter lane); clip keeps the pile from widening the scroll range */
+/* the card sits between the 56px top bar and the bottom reserve (ground + critter lane); clip keeps the pile from widening the scroll range */
 html.tcg .tcg-stage {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   position: sticky; top: 0; left: 0; height: 100%; overflow: clip;
-  padding: 56px 0 calc(104px + env(safe-area-inset-bottom, 0px));
+  padding: 56px 0 calc(var(--ground-h) + var(--lane) + env(safe-area-inset-bottom, 0px));
 }
 @media (pointer: coarse) {
   html.tcg .deck-track { display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; }
@@ -385,7 +390,7 @@ html.tcg .deck-slot { transition: opacity 300ms var(--ease); }
 html.deck-focus .deck-slot[inert] { opacity: 0 !important; } /* over the inline pose; inert already drops pointer events */
 html.deck-focus .tcg-card { touch-action: none; cursor: grab; }
 /* mouse: a sideways drag on the stage leafs (tcg-dom.js); while it runs the whole page shows the grabbing hand */
-@media (pointer: fine) { html.tcg:not(.deck-focus):not(.group-open) .tcg-stage { cursor: grab; } }
+@media (pointer: fine) { html.tcg:not(.deck-focus) .tcg-stage { cursor: grab; } }
 html.leafing, html.leafing * { cursor: grabbing !important; }
 
 /* faces: round corners, painted by each box's own border-radius (no clip-path: a clip on every face is a mask layer each) */
@@ -422,160 +427,153 @@ html.tcg .art { width: 288px; height: 180px; }
 html.tcg .pf-title { font-size: 38px; }
 html.tcg:lang(ja) .pf-title { font-size: 30px; }
 html.tcg .foot { margin-top: auto; }
-html.tcg .sheen {
-  display: block; position: absolute; inset: 0; pointer-events: none; border-radius: var(--r);
-  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .08) 50%, transparent 70%);
-  background-size: 250% 250%;
-  /* --sheen-x/y: the rotated front normal (-1..1), --tilt-x/y: the hover lean; tcg-dom.js writes them on this element */
-  background-position: calc((var(--sheen-x, 0) + var(--tilt-x, 0) + 1) * 50%) calc((var(--sheen-y, 0) + var(--tilt-y, 0) + 1) * 50%);
+/* foil: a soft glare and a faint rainbow that slide as the card leans or turns. --sheen-x/y: the rotated front normal (-1..1),
+   --tilt-x/y: the hover lean; tcg-dom.js writes them on this element. Each layer is bigger than the card and only moves
+   (a composited change); the rainbow stays faint, so the text under it reads the same */
+html.tcg .sheen { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: var(--r); }
+html.tcg .sheen::before, html.tcg .sheen::after {
+  content: ''; position: absolute; inset: -75%;
+  --fx: calc(var(--sheen-x, 0) + var(--tilt-x, 0)); --fy: calc(var(--sheen-y, 0) + var(--tilt-y, 0));
+}
+html.tcg .sheen::before {
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / .16) 50%, transparent 58%);
+  transform: translate(calc(var(--fx) * 34%), calc(var(--fy) * 34%));
+}
+html.tcg .sheen::after {
+  background: repeating-linear-gradient(115deg, #ff5f6d00 0, #ff5f6d 3%, #ffd86b 6%, #6bffb0 9%, #5ab8ff 12%, #c07bff 15%, #c07bff00 18%);
+  mix-blend-mode: soft-light; opacity: calc(.08 + .3 * min(1, abs(var(--fx)) + abs(var(--fy))));
+  transform: translate(calc(var(--fx) * -16%), calc(var(--fy) * -16%));
+}
+/* a card that comes to the front catches the light once */
+@keyframes gleam { from { translate: -42% 0; opacity: 0; } 25%, 70% { opacity: 1; } to { translate: 42% 0; opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.tcg .deck-slot:not([inert]) .sheen::before { animation: gleam 1100ms cubic-bezier(.4, 0, .2, 1) 200ms; }
 }
 html.tcg .tcg-card.dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 
-/* ---- Magic frame (docs/adr/0001): Hikaru's card and the project cards in TCG mode. The frame (a newspaper showcase) is an image made from
-   design/magic-frame; the live text sits in its boxes. Each slot gives its frame's boxes, measured in card px (460x642):
-   --t0/--t1 title bar, --tr the headline bar's right end, --al/--a0/--ar/--a1 art window, --y0/--y1/--yr type line, --x text
-   box top, --pb/--bh plaque row, --bw plaque width, --b1..--b4 plaque lefts, --c0/--c1 collector line ---- */
-[data-card="hikaru"] { --t0: 60px; --t1: 92px; --tr: 438px; --al: 23px; --a0: 101px; --ar: 436px; --a1: 333px; --y0: 344px; --y1: 370px; --yr: 430px; --x: 377px; --pb: 547px; --bh: 25px; --bw: 71px; --b1: 35px; --b2: 113px; --b3: 193px; --b4: 273px; --c0: 590px; --c1: 634px; --no: 'HKR • 0001'; --frame: url('img/frame-hikaru.webp'); }
-[data-card="portfolio"] { --tint: #d9826a; --t0: 61px; --t1: 91px; --tr: 438px; --al: 23px; --a0: 100px; --ar: 436px; --a1: 334px; --y0: 344px; --y1: 370px; --yr: 430px; --x: 377px; --pb: 547px; --bh: 25px; --bw: 118px; --b1: 34px; --b2: 160px; --c0: 590px; --c1: 632px; --no: 'HKR • 0002'; --frame: url('img/frame-portfolio.webp'); }
-[data-card="aquasense"] { --tint: #a9c27a; --t0: 61px; --t1: 90px; --tr: 438px; --al: 22px; --a0: 102px; --ar: 436px; --a1: 332px; --y0: 342px; --y1: 369px; --yr: 430px; --x: 377px; --pb: 548px; --bh: 24px; --bw: 121px; --b1: 35px; --b2: 166px; --c0: 590px; --c1: 632px; --no: 'HKR • 0003'; --frame: url('img/frame-aquasense.webp'); }
-[data-card="ecos"] { --tint: #c9c9c9; --t0: 63px; --t1: 92px; --tr: 438px; --al: 23px; --a0: 103px; --ar: 436px; --a1: 335px; --y0: 346px; --y1: 372px; --yr: 430px; --x: 381px; --pb: 556px; --bh: 24px; --bw: 129px; --b1: 35px; --c0: 595px; --c1: 633px; --no: 'HKR • 0004'; --frame: url('img/frame-ecos.webp'); }
-[data-card="ferrovia"] { --tint: #e0b48f; --t0: 61px; --t1: 90px; --tr: 438px; --al: 24px; --a0: 100px; --ar: 434px; --a1: 326px; --y0: 335px; --y1: 361px; --yr: 430px; --x: 372px; --pb: 552px; --bh: 26px; --bw: 121px; --b1: 35px; --c0: 595px; --c1: 634px; --no: 'HKR • 0005'; --frame: url('img/frame-ferrovia.webp'); }
-[data-card="fabio"] { --tint: #8fa9cf; --t0: 62px; --t1: 91px; --tr: 438px; --al: 26px; --a0: 101px; --ar: 433px; --a1: 333px; --y0: 344px; --y1: 369px; --yr: 430px; --x: 377px; --pb: 549px; --bh: 24px; --bw: 123px; --b1: 36px; --c0: 591px; --c1: 631px; --no: 'HKR • 0006'; --frame: url('img/frame-fabio.webp'); }
-[data-card="cofre"] { --tint: #bdbdbd; --t0: 60px; --t1: 90px; --tr: 438px; --al: 22px; --a0: 100px; --ar: 437px; --a1: 333px; --y0: 344px; --y1: 370px; --yr: 430px; --x: 377px; --pb: 547px; --bh: 26px; --bw: 121px; --b1: 35px; --c0: 590px; --c1: 632px; --no: 'HKR • 0007'; --frame: url('img/frame-cofre.webp'); }
+/* ---- Magic frame (docs/adr/0001): Hikaru's card and the project cards in TCG mode, as full-art cards. The frame (the art, the
+   plates, the mana cost) is an image made from the blueprint in design/magic-frame/template.py; the live text sits on its plates.
+   All frames share one geometry, in card px (460x642): name bar 24,20-436,56; type bar 24,346-436,376; text box 30,376-430,594;
+   plaques from x 42, y 554-582; collector strip 608-634. Per card: --ink the text, --line the pinline, --name-r where the mana
+   cost starts, from the right edge ---- */
+[data-card="hikaru"] { --ink: #fff6dc; --line: #e0b750; --name-r: 140px; --no: 'HKR • 0001'; --frame: url('img/frame-hikaru.webp'); }
+[data-card="portfolio"] { --ink: #fff0ea; --line: #6fb2f0; --name-r: 78px; --no: 'HKR • 0002'; --frame: url('img/frame-portfolio.webp'); }
+[data-card="aquasense"] { --ink: #eefcf4; --line: #8fd6a0; --name-r: 78px; --no: 'HKR • 0003'; --frame: url('img/frame-aquasense.webp'); }
+[data-card="ecos"] { --ink: #eef0f4; --line: #5fd6cf; --name-r: 78px; --no: 'HKR • 0004'; --frame: url('img/frame-ecos.webp'); }
+[data-card="ferrovia"] { --ink: #2a1a12; --line: #b8392c; --name-r: 78px; --no: 'HKR • 0005'; --frame: url('img/frame-ferrovia.webp'); }
+[data-card="fabio"] { --ink: #eef5ff; --line: #f0a63a; --name-r: 78px; --no: 'HKR • 0006'; --frame: url('img/frame-fabio.webp'); }
+[data-card="cofre"] { --ink: #f1f5f8; --line: #c3ccd4; --name-r: 56px; --no: 'HKR • 0007'; --frame: url('img/frame-cofre.webp'); }
+[data-card="mylarplist"] { --ink: #f3f2ff; --line: #a7adff; --name-r: 78px; --no: 'HKR • 0008'; --frame: url('img/frame-mylarplist.webp'); }
+:root { --lc: 'PT'; } :root:lang(en) { --lc: 'EN'; } :root:lang(ja) { --lc: 'JA'; } /* the collector line's language, as printed */
 
-/* the text box's content flows inside the card's padding (the text box minus the plaque row); everything else is placed */
+/* the text flows inside the card's padding (the text box above the plaques), centred like a Magic card's; the rest is placed */
 html.tcg .card.mf {
-  --fs: 12.5px; --ink: #241a10; --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Noto Serif', Georgia, serif;
-  --slab: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'Courier New', Georgia, serif;
-  padding: calc(var(--x) + 8px) 36px calc(642px - var(--pb) + 6px);
-  gap: 5px; background: #111 var(--frame) 0 0 / 100% 100% no-repeat;
+  --fs: 13.5px; --serif: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Noto Serif', Georgia, serif;
+  padding: 382px 44px 94px; gap: 5px; justify-content: center; background: #111 var(--frame) 0 0 / 100% 100% no-repeat;
   color: var(--ink); font-family: var(--serif);
 }
-html.tcg:lang(ja) .card.mf { --serif: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif; --slab: var(--serif); }
-html.tcg .card.mf::before { content: none; }
-html.tcg .card.mf::after { content: none; }
+html.tcg:lang(ja) .card.mf { --serif: 'Yu Mincho', 'YuMincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif; --fs: 13.5px; font-weight: 600; }
+html.tcg .card.mf::before, html.tcg .card.mf::after { content: none; }
+html.tcg .card.mf > * { flex-shrink: 0; }
 html.tcg .card.mf :is(.name, .art, .hud, .role, .foot) { position: absolute; margin: 0; }
 html.tcg .card.mf .name {
-  top: var(--t0); height: calc(var(--t1) - var(--t0)); left: 32px; right: calc(460px - var(--tr) + 10px);
-  font: 700 19px/calc(var(--t1) - var(--t0)) var(--slab); font-stretch: normal; font-variation-settings: normal;
-  letter-spacing: .04em; text-transform: uppercase; text-align: center; color: var(--ink); overflow: hidden; text-overflow: ellipsis;
+  top: 20px; height: 36px; left: 36px; right: var(--name-r); overflow: hidden; text-overflow: ellipsis;
+  font: 700 20px/36px var(--serif); font-stretch: normal; font-variation-settings: normal;
+  letter-spacing: 0; text-transform: none; text-align: left; color: var(--ink);
 }
 html.tcg .card.mf h1.name .w { display: inline; }
-html.tcg .card.mf :is(.art, .hud) {
-  top: var(--a0); left: var(--al); width: calc(var(--ar) - var(--al)); height: calc(var(--a1) - var(--a0)); border: 0;
-}
-/* Hikaru's art window: a wide crop of his portrait; the round photo stays in the page (its alt) but is not painted */
-html.tcg .card.mf .hud { background: url('img/hikaru-art.webp') 50% 0 / cover; }
-/* the project art printed like the newspaper's: grey ink under the card's colour (--tint), as a duotone */
-html.tcg .card.mf .art { overflow: hidden; background: #fff; }
-html.tcg .card.mf .art img { filter: grayscale(1) contrast(1.15) brightness(1.08); }
-html.tcg .card.mf .art::after { content: ''; position: absolute; inset: 0; background: var(--tint); mix-blend-mode: multiply; pointer-events: none; }
-html.tcg .card.mf .hud :is(i, .dot) { display: none; }
-html.tcg .card.mf .circ { opacity: 0; }
+/* the art is the frame's; the page's own picture stays for its alt text, unseen */
+html.tcg .card.mf :is(.art, .hud) { top: 60px; left: 24px; width: 412px; height: 282px; border: 0; opacity: 0; animation: none; }
 html.tcg .card.mf .role {
-  top: var(--y0); height: calc(var(--y1) - var(--y0)); left: 32px; right: calc(460px - var(--yr) + 4px);
-  display: flex; align-items: center; gap: .3em; white-space: nowrap; overflow: hidden;
-  font: 700 12.5px/1 var(--serif); color: var(--ink); text-align: left;
+  top: 346px; height: 30px; left: 36px; right: 36px; display: flex; align-items: center; gap: .3em; white-space: nowrap;
+  font: 700 13.5px/1 var(--serif); color: var(--ink); text-align: left;
 }
-html.tcg .card.mf .role br { display: none; }
-html.tcg .card.mf .role [data-i18n="role"]::after { content: ' ·'; }
-html.tcg .card.mf :is(.desc, .about p) { font-size: var(--fs); line-height: 1.38; color: var(--ink); }
+html.tcg .card.mf .legend { display: inline; }
+html.tcg .card.mf :is(.desc, .about p) { font-size: var(--fs); line-height: 1.36; color: var(--ink); }
 html.tcg .card.mf .about p { font-style: italic; }
+html.tcg:lang(ja) .card.mf .about p { font-style: normal; }
 html.tcg .card.mf .about .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html.tcg .card.mf .panel { background: none; border: 0; padding: 0; gap: 0 8px; font-size: var(--fs); line-height: 1.35; }
-html.tcg .card.mf .panel dt {
-  color: var(--ink); font: italic 700 var(--fs)/1.35 var(--serif); letter-spacing: 0; text-transform: none;
-}
+html.tcg .card.mf .panel { background: none; border: 0; padding: 0; gap: 0 8px; font-size: var(--fs); line-height: 1.36; }
+html.tcg .card.mf .panel dt { color: var(--ink); font: italic 700 var(--fs)/1.36 var(--serif); letter-spacing: 0; text-transform: none; }
+html.tcg:lang(ja) .card.mf .panel dt { font-style: normal; }
+html.tcg .card.mf .panel dd { text-wrap: balance; } /* a second line never holds one lone word */
 html.tcg .card.mf .chips { gap: 3px; margin-top: 5px; }
-html.tcg .card.mf .chips li {
-  padding: 0 5px; border: 1px solid rgb(60 40 20 / .4); border-radius: 3px; background: rgb(255 248 230 / .35);
-  color: var(--ink); font-size: 10.5px;
-}
+html.tcg .card.mf .chips li { padding: 0 5px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 3px; color: var(--ink); font-size: 10.5px; }
 /* the buttons are the frame's plaques */
 html.tcg .card.mf .links { position: absolute; inset: 0; display: block; pointer-events: none; }
 html.tcg .card.mf .grid { display: contents; }
 html.tcg .card.mf .btn {
-  position: absolute; top: var(--pb); left: var(--b1); width: var(--bw); height: var(--bh); min-height: 0; padding: 0 4px;
-  gap: 5px; border: 0; border-radius: 4px; background: none; color: var(--ink); pointer-events: auto;
-  font: 700 12px/1 var(--serif);
+  --bw: 118px; --i: 0;
+  position: absolute; top: 554px; left: calc(42px + var(--i) * (var(--bw) + 8px)); width: var(--bw); height: 28px; min-height: 0; padding: 0 4px;
+  gap: 5px; border: 0; border-radius: 5px; background: none; color: var(--ink); pointer-events: auto;
+  font: 700 12.5px/1 var(--serif);
+  transition: transform 160ms var(--ease), background-color 160ms ease-out, box-shadow 160ms ease-out;
 }
-html.tcg .card.mf .btn:nth-child(2) { left: var(--b2); }
-html.tcg .card.mf .btn:nth-child(3) { left: var(--b3); }
-html.tcg .card.mf .btn:nth-child(4) { left: var(--b4); }
-html.tcg .card.mf .btn .ico { width: 7px; height: 7px; transform: rotate(45deg); background: #6b4a1f; }
+html.tcg [data-card="hikaru"] .card.mf .btn { --bw: 70px; font-size: 11.5px; }
+html.tcg .card.mf .btn:nth-child(2) { --i: 1; }
+html.tcg .card.mf .btn:nth-child(3) { --i: 2; }
+html.tcg .card.mf .btn:nth-child(4) { --i: 3; }
+html.tcg .card.mf .btn .ico { width: 6px; height: 6px; transform: rotate(45deg); background: var(--line); }
 html.tcg .card.mf .btn:focus-visible { outline-color: var(--ink); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) {
-  html.tcg .card.mf .btn:hover { background: rgb(255 240 200 / .35); filter: none; }
+  html.tcg .card.mf .btn:hover {
+    background: color-mix(in srgb, var(--line) 28%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--line) 55%, transparent); filter: none;
+  }
+  html.tcg .card.mf .btn:hover .ico { transform: rotate(135deg) scale(1.25); }
 }
-html.tcg .card.mf .btn:active { background: rgb(60 40 20 / .12); filter: none; }
+html.tcg .card.mf .btn:active { background: color-mix(in srgb, var(--line) 45%, transparent); filter: none; }
 html.tcg .card.mf .foot {
-  top: var(--c0); height: calc(var(--c1) - var(--c0)); left: 30px; right: 30px; align-items: center; justify-content: flex-start;
-  gap: 14px; color: #cfc6b0; font-size: 9px; letter-spacing: .04em;
+  top: 606px; height: 28px; left: 30px; right: 30px; align-items: center; justify-content: flex-start;
+  gap: 14px; color: #d9d4c6; font-size: 9.5px; letter-spacing: .04em;
 }
-html.tcg .card.mf .foot::before { content: var(--no); }
+html.tcg .card.mf .foot::before { content: var(--no) ' • ' var(--lc); }
 html.tcg .card.mf .foot > :last-child { margin-left: auto; }
-html.tcg .card.mf .open { color: #cfc6b0; }
-/* Hikaru's card holds the most text in the same box */
-html.tcg [data-card="hikaru"] .card.mf { --fs: 12px; }
-html.tcg .card.mf > * { flex-shrink: 0; }
-/* Focus and Speaks side by side, Base under them: one line less in the text box */
+html.tcg .card.mf .open { color: inherit; }
+/* Hikaru's card holds the most text in the same box: smaller, from the top, the data in two columns: Focus, Base and age, then Speaks
+   and school */
+html.tcg [data-card="hikaru"] .card.mf { --fs: 13px; justify-content: flex-start; }
+html.tcg [data-card="hikaru"] .card.mf .chips li { font-size: 11.5px; }
+html.tcg:lang(ja) [data-card="hikaru"] .card.mf { --fs: 12px; }
+html.tcg [data-card="hikaru"] .card.mf .role { font-size: 12.5px; }
 html.tcg [data-card="hikaru"] .card.mf .panel { grid-template-columns: auto auto auto 1fr; column-gap: 6px; }
 html.tcg [data-card="hikaru"] .card.mf .panel dd:nth-of-type(1) { margin-right: 12px; }
 /* Hikaru's power/toughness box */
 html.tcg [data-card="hikaru"] .card.mf::after {
-  content: '*/*'; position: absolute; z-index: 1; inset: 552px auto auto 352px; width: 90px; height: 34px;
-  background: none; opacity: 1; font: 700 19px/34px var(--slab); text-align: center; color: var(--ink);
+  content: '*/*'; position: absolute; z-index: 1; inset: 570px auto auto 354px; width: 86px; height: 34px;
+  background: none; opacity: 1; font: 700 20px/34px var(--serif); text-align: center; color: var(--ink);
 }
 
 /* critters walk in the lane above the ground, in both modes; DOM order puts them over .ground and under
    the page content (plain: the positioned .card, so text and links stay on top) and .tcg-stage */
 .critters {
-  position: fixed; left: 0; right: 0; height: var(--lane); overflow: hidden; pointer-events: none;
+  position: fixed; left: 0; right: 0; height: var(--lane); pointer-events: none;
   bottom: calc(var(--ground-h) + env(safe-area-inset-bottom, 0px));
 }
-/* the walk cycle steps the sprite sheet: a small repaint only when the frame changes. (A transform here would composite on its
-   own, but inside the moving critter it makes Chrome repaint every frame.) */
-.critter {
-  position: absolute; left: 0; bottom: 0;
-  background-repeat: no-repeat; image-rendering: pixelated;
-  /* --sw (sheet width) and --n (frames) are set inline by critters.js */
-  animation: critter-walk .5s steps(var(--n, 2)) infinite;
+.critters.up { z-index: 3; } /* one is in hand, or falling: over the cards */
+/* the walk cycle shows one frame, then the other. Both are layers of their own and only opacity changes, so the compositor does it
+   all: no style, layout or paint while they walk */
+.critter { position: absolute; left: 0; bottom: 0; will-change: transform; }
+.critter i { position: absolute; inset: 0; will-change: opacity; animation: critter-a var(--stride) step-end infinite; }
+.critter i + i { animation-name: critter-b; }
+.critter.stop i { animation: none; }
+.critter.stop i + i { opacity: 0; }
+@keyframes critter-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes critter-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+html[data-critter] { cursor: grab; }
+html[data-critter="held"] * { cursor: grabbing !important; }
+/* the name over the critter under the pointer; critters.js places it */
+.critter-name {
+  position: fixed; z-index: 3; left: 0; top: 0; padding: 2px 8px; pointer-events: none; white-space: nowrap;
+  background: var(--raised); border: 1px solid var(--gold); color: var(--gold); font-size: 11px; line-height: 14px;
+  opacity: 0; transition: opacity 120ms;
 }
-.critter.stop { animation: none; }
-@keyframes critter-walk { to { background-position: calc(-1 * var(--sw)) 0; } }
+.critter-name.on { opacity: 1; }
 
 html.tcg .face-back { display: block; background: var(--ground); transform: rotateY(180deg); }
 /* Magic-format cards: the printed card is the whole face, both sides */
 html.tcg .card.mtg { padding: 0; background: var(--ground); }
 html.tcg .card.mtg::before, html.tcg .card.mtg::after { content: none; }
 html.tcg .mtg-art, html.tcg .face-back.mtg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: var(--r); }
-/* card groups (tcg-dom.js, app.js). Closed: a pack, the first card on top and the others peeking out behind it. Open: a fan,
-   like a hand of cards, each card turned about its bottom edge (--fx/--fy/--fr from fanPose); a picked card comes to the middle.
-   The slot is flat and each card its own 3D scene, so z-index stacks them and a turning card never cuts through a neighbour. */
-html.tcg .deck-slot[data-group] { transform-style: flat; }
-html.tcg .fan-item {
-  display: block; position: absolute; inset: 0; perspective: 1200px; transform-origin: 50% 100%;
-  --pk: min(var(--i), 3); /* the closed pack: the top card and three peeking out behind it, however many it holds */
-  transform: translate(calc(var(--pk) * 7px), calc(var(--pk) * -7px)) rotate(calc(var(--pk) * 2.5deg));
-  z-index: calc(20 - var(--i));
-  transition: transform 450ms cubic-bezier(.32, .72, 0, 1), opacity 250ms ease-out;
-}
-html.group-open .deck-slot.open .fan-item { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)); z-index: calc(20 + var(--i)); }
-@media (hover: hover) and (pointer: fine) {
-  html.group-open:not(.deck-focus) .deck-slot.open .fan-item:hover { transform: translate(var(--fx), calc(var(--fy) - 4%)) rotate(var(--fr)); z-index: 60; }
-}
-html.group-open .deck-slot.open .fan-item.sel { transform: none; z-index: 70; }
-html.deck-focus .fan-item[inert] { opacity: 0; }
-html.group-open .deck-slot:not(.open) { opacity: 0 !important; } /* over the inline pose, like focus mode */
-/* the pack's count, a small chip on its top-right corner */
-html.tcg .group-badge {
-  display: block; position: absolute; z-index: 40; top: -10px; right: -14px; padding: 2px 7px;
-  background: var(--raised); border: 1px solid var(--hair2); color: var(--paper); font-size: 13px; letter-spacing: .04em;
-  transition: opacity 200ms ease-out;
-}
-html.group-open .group-badge { opacity: 0; }
-/* plain mode: the Magic group shows only its top card, Hikaru's Magic business card, as a single card */
-html:not(.tcg) .fan-item:not(:first-of-type) { display: none; }
 /* plain mode: the printed front, as tall as the screen allows */
 html:not(.tcg) .mtg-art {
   display: block; margin: 0 auto; width: auto; max-width: 100%; height: auto;
@@ -647,8 +645,7 @@ html:not(.tcg) .proj > :not(.sheen) {
 html:not(.tcg) .proj > .name { opacity: 1; }
 /* one card per scroll: every card shown is a stop the page cannot skip */
 html:not(.tcg) .deck-track { scroll-snap-type: y mandatory; }
-html:not(.tcg) .deck-slot > .tcg-card > .face-front,
-html:not(.tcg) .deck-slot > .fan-item:first-of-type > .tcg-card > .face-front { scroll-snap-align: start; scroll-snap-stop: always; }
+html:not(.tcg) .face-front { scroll-snap-align: start; scroll-snap-stop: always; }
 @keyframes assemble { from { --p: 0; } to { --p: 1; } }
 html:not(.tcg) .proj { --p: 0; }
 html:not(.tcg) .proj.assemble { animation: assemble calc(1600ms * var(--slow)) linear both; }
@@ -760,6 +757,18 @@ html:not(.tcg) .proj[data-fx="cofre"] > .links { translate: 0 calc(var(--u) * -3
 html:not(.tcg) .proj[data-fx="cofre"] > .foot { translate: none; }
 html:not(.tcg) .proj[data-fx="cofre"] .foot > :first-child { translate: 0 calc(var(--u) * 16px); }
 html:not(.tcg) .proj[data-fx="cofre"] .foot > :last-child { translate: 0 calc(var(--u) * -16px); }
+
+/* MyLarpList, a diary: the image opens like a theatre curtain, from the middle and rising; the letters turn over like pages;
+   the rest is entered line by line from the left, each piece ticked in */
+html:not(.tcg) .proj[data-fx="mylarplist"] > :not(.sheen, .name, .art) { translate: calc(var(--u) * -36px) 0; }
+html:not(.tcg) .proj[data-fx="mylarplist"] > .art { opacity: 1; clip-path: inset(calc(var(--u) * 30%) calc(var(--u) * 50%) 0 round calc(var(--u) * 80px)); }
+html:not(.tcg) .proj[data-fx="mylarplist"] > .art img { scale: calc(1.12 + var(--u) * .3); }
+html:not(.tcg) .proj[data-fx="mylarplist"] .ch { transform-origin: 0 50%; scale: calc(.05 + .95 * var(--t)) 1; }
+html:not(.tcg) .proj[data-fx="mylarplist"] > .panel { translate: none; opacity: 1; clip-path: inset(0 0 calc(var(--u) * 100%) 0); }
+html:not(.tcg) .proj[data-fx="mylarplist"] .panel :is(dt, .tok) { scale: calc(1.5 - .5 * var(--t)); }
+html:not(.tcg) .proj[data-fx="mylarplist"] > .foot { translate: none; }
+html:not(.tcg) .proj[data-fx="mylarplist"] .foot > :first-child { translate: calc(var(--u) * -40px) 0; }
+html:not(.tcg) .proj[data-fx="mylarplist"] .foot > :last-child { translate: calc(var(--u) * 40px) 0; }
 
 /* reduced motion: a project card's parts only fade in, in the same order; nothing moves or wipes */
 @media (prefers-reduced-motion: reduce) {

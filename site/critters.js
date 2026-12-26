@@ -1,384 +1,187 @@
-// Original pixel-art walkers for the ground, in both modes. Side view, facing right, 2 walk frames.
-// Each grid: one char per pixel, '.' transparent, other chars are palette keys.
-
-// frames share the top rows and differ in the leg rows
-const sprite = (palette, top, ...legs) => ({ palette, frames: legs.map((l) => [...top, ...l]) });
-
-export const SPRITES = {
-  cat: sprite({ f: '#8a8f99', d: '#5c616b', e: '#c9b25a', n: '#c98a8a' }, [
-    '...........d..d.',
-    '.d.........fdfd.',
-    '.d.........ffff.',
-    '.d.........ffeff',
-    '..d........ffffn',
-    '..d.......fffff.',
-    '..dffffffffffff.',
-    '..fdfdfdfffffff.',
-    '..ffffffffffff..',
-  ], [
-    '..ff.....ff.....',
-    '.f..f...f..f....',
-    'f....f.f....f...',
-  ], [
-    '..ff......ff....',
-    '..ff......ff....',
-    '..ff......ff....',
-  ]),
-
-  dog: sprite({ b: '#a0724a', d: '#5e3f28', m: '#c9a27a', k: '#2a201a', e: '#1f1a16', r: '#a84a42' }, [
-    '..........bbbb..',
-    '.........bbbbbb.',
-    '.........dbbebmm',
-    '.d.......dbbbmmk',
-    '..d......dbbbmm.',
-    '..d.......rrrr..',
-    '...bbbbbbbbbbb..',
-    '..bbbbbbbbbbbb..',
-    '..bbbbbbbbbbb...',
-    '..bmmmmmmmmbb...',
-  ], [
-    '..bb......bb....',
-    '.b..b....b..b...',
-    'd....d..d....d..',
-  ], [
-    '..bb......bb....',
-    '..bb......bb....',
-    '..dd......dd....',
-  ]),
-
-  pig: sprite({ p: '#d39a98', d: '#a86e70', s: '#e0aaa8', k: '#4a2a2c', e: '#2a1a1a' }, [
-    '..........dd....',
-    '.........dpd....',
-    '...pppppppppp...',
-    'd.ppppppppppep..',
-    '.dpppppppppppsss',
-    'd.ppppppppppppsk',
-    '..ppppppppppppss',
-    '..pppppppppppp..',
-    '..dppppppppppd..',
-    '...pppppppppp...',
-  ], [
-    '...p.p....p.p...',
-    '..d...d..d...d..',
-  ], [
-    '...pp.....pp....',
-    '...dd.....dd....',
-  ]),
-
-  chicken: sprite({ c: '#d8d2c0', w: '#aaa492', r: '#b04a3e', y: '#d2a43c', e: '#1a1a1a' }, [
-    '........r...',
-    '.......rrr..',
-    '.......cccc.',
-    '.......cecyy',
-    'c......cccr.',
-    'cc.....ccc..',
-    'ccc..cccccc.',
-    'cccccccccccc',
-    '.ccwwwwccccc',
-    '..ccwwccccc.',
-    '...ccccccc..',
-  ], [
-    '....y..y....',
-    '...yy..yy...',
-  ], [
-    '.....yy.....',
-    '....yy.yy...',
-  ]),
-
-  horse: sprite({ b: '#8a5a3a', m: '#3a2a20', k: '#2a1e18', e: '#151010', l: '#a87452' }, [
-    '.................bb...',
-    '................mbbb..',
-    '...............mbbebb.',
-    '...............mbbbbbb',
-    '..............mbbbbbbk',
-    '..............mbbb.ll.',
-    '.............mbbbb....',
-    '..mbbbbbbbbbbbbbbb....',
-    '.mmbbbbbbbbbbbbbbb....',
-    '.m.bbbbbbbbbbbbbbb....',
-    '.m.bbbbbbbbbbbbbbb....',
-    'm...bbbbbbbbbbbbb.....',
-  ], [
-    'm...bb.........bb.....',
-    '...b..b.......b..b....',
-    '...b..b.......b..b....',
-    '..b....b.....b....b...',
-    '..b....b.....b....b...',
-    '..k....k.....k....k...',
-  ], [
-    'm...bb.........bb.....',
-    '....bb.........bb.....',
-    '....bb.........bb.....',
-    '....bb.........bb.....',
-    '....bb.........bb.....',
-    '....kk.........kk.....',
-  ]),
-
-  pikachu: sprite({ y: '#e0c040', k: '#2a2420', r: '#c0504a', n: '#8a6430', e: '#1a1612' }, [
-    '.......k...k...',
-    '.......yk..yk..',
-    '.......yy..yy..',
-    '.yyyy..yy..yy..',
-    '.yyy....yyyy...',
-    '..yyy..yyyyyy..',
-    '..yy...yyyyeyy.',
-    '...yy..yyyyyyky',
-    '...n...yyyyrry.',
-    '...nn.yyyyyyy..',
-    '....nyynyyyyy..',
-    '.....yynyyyyy..',
-    '.....yyyyyyyy..',
-  ], [
-    '.....yy...yy...',
-    '....yy.....yy..',
-  ], [
-    '......yy.yy....',
-    '......yy.yy....',
-  ]),
-
-  bulbasaur: sprite({ g: '#5a9a50', G: '#3a6a38', t: '#5aa090', d: '#3a7068', e: '#b04040', w: '#d8d8d0' }, [
-    '....gg..........',
-    '...gGgg.........',
-    '..gggGgg..t..t..',
-    '.gGggggGg.ttttt.',
-    '.gggGggggttttttt',
-    '.ggggGgggtttwett',
-    '..ggggggtttttttt',
-    '.ttttttttttttdt.',
-    'ttdtttdtttttttt.',
-    'tttttttttttttt..',
-  ], [
-    '.tt.......tt....',
-    't..t.....t..t...',
-    'dd..dd..dd..dd..',
-  ], [
-    '..tt.......tt...',
-    '..tt.......tt...',
-    '..dd.......dd...',
-  ]),
-
-  charmander: sprite({ o: '#d8803a', c: '#e0c07a', f: '#e0a030', F: '#c04a30', e: '#1a1410', d: '#a85a2a' }, [
-    '........oooo..',
-    '.......oooooo.',
-    '.......oooeoo.',
-    '.......oooooo.',
-    'F.......ooooo.',
-    'fF......oooo..',
-    'Ff.....oocco..',
-    '.o....ooccco..',
-    '.o...oooccc...',
-    '..o.ooooccc...',
-    '...oooooocc...',
-  ], [
-    '......oo..o...',
-    '.....dd....dd.',
-  ], [
-    '.......oo.....',
-    '.......dddd...',
-  ]),
-
-  squirtle: sprite({ b: '#7ab0c8', B: '#4a7a90', s: '#9a6a3a', S: '#6a4424', c: '#d8c890', e: '#1a1410' }, [
-    '........bbbb..',
-    '.......bbbbbb.',
-    '.......bbbebb.',
-    '.......bbbbbbb',
-    '........bbbbb.',
-    '...SSSSbbbbb..',
-    '..SssssScbb...',
-    '..SssssScbb...',
-    '..SssssScb....',
-    'b..SSSSScbb...',
-    'bb.bbbbbbb....',
-  ], [
-    '....bb...bb...',
-    '...BB.....BB..',
-  ], [
-    '.....bb.bb....',
-    '.....BBBB.....',
-  ]),
-
-  steve: sprite({ h: '#4a3020', s: '#c09070', w: '#d8d8d0', u: '#4a5aa0', m: '#7a5038', c: '#3aa0a8', C: '#2a7880', p: '#3a4a90', g: '#555560' }, [
-    '.hhhhhh.',
-    '.hhhhhh.',
-    '.hhssss.',
-    '.hsswus.',
-    '.hsssss.',
-    '.hssmms.',
-    '..cccc..',
-    '..cCcc..',
-    '..cCcc..',
-    '..cCcc..',
-    '..cscc..',
-    '..pppp..',
-  ], [
-    '..pppp..',
-    '.pp..pp.',
-    '.pp..pp.',
-    'pp....pp',
-    'pp....pp',
-    'gg....gg',
-  ], [
-    '..pppp..',
-    '..pppp..',
-    '..pppp..',
-    '..pppp..',
-    '..pppp..',
-    '..gggg..',
-  ]),
-
-  creeper: sprite({ g: '#5a9e4a', G: '#7cc06a', D: '#3a6e32', k: '#1a201a' }, [
-    'gGgDggGg',
-    'DggGgDgg',
-    'gGgkkgkk',
-    'gggkkgkk',
-    'gDggGkkg',
-    'ggGgkkkk',
-    'gGgDkkkk',
-    'gggGkgGk',
-    '..gDgG..',
-    '..GggD..',
-    '..gDgg..',
-    '..ggGg..',
-    '..DggG..',
-    '..gGDg..',
-    '..ggGg..',
-    '.gGggggG',
-  ], [
-    'Dgg..Dgg',
-    'Dgg..Dgg',
-    'DGg..DGg',
-    'DDD..DDD',
-  ], [
-    'ggD..ggD',
-    'ggD..ggD',
-    'GgD..GgD',
-    'DDD..DDD',
-  ]),
-
-  zombie: sprite({ z: '#3a6432', g: '#5e9a4e', k: '#16201a', m: '#2c4a26', c: '#3aa0a8', C: '#2a7880', p: '#4a3c94', P: '#30286a' }, [
-    '.zzzzzz...',
-    '.zzgzzg...',
-    '.zgggggg..',
-    '.zggkkg...',
-    '.zgggggg..',
-    '.zggmmg...',
-    '..cccc....',
-    '..ccCCCggg',
-    '..ccCCCggg',
-    '..cccc....',
-    '..cccc....',
-    '..pppp....',
-  ], [
-    '..pppp....',
-    '.pp..pp...',
-    '.pp..pp...',
-    'pp....pp..',
-    'pp....pp..',
-    'PP....PP..',
-  ], [
-    '..pppp....',
-    '..pppp....',
-    '..pppp....',
-    '..pppp....',
-    '..pppp....',
-    '..PPPP....',
-  ]),
-
-  toph: sprite({ k: '#1e1c22', s: '#e0c0a0', e: '#b8b8b0', g: '#4a8a4a', G: '#2e5e34', y: '#c8b050', w: '#d8d0a0' }, [
-    '....kk....',
-    '...kkkk...',
-    '..kkkkkk..',
-    '.kkkkkkkk.',
-    '.kkwwwwww.',
-    '.kkkssssss',
-    '.kkkssess.',
-    '.kk.sssss.',
-    '.kk..ss...',
-    '...ggyg...',
-    '..gggygg..',
-    '..ggsygg..',
-    '...yyyy...',
-    '..GGGGGG..',
-  ], [
-    '..GGGGGG..',
-    '.GGG..GGG.',
-    '.GG....GG.',
-    'ss......ss',
-  ], [
-    '..GGGGGG..',
-    '..GGGGGG..',
-    '..GGGGGG..',
-    '..ss..ss..',
-  ]),
-};
-
-// frames side by side, for a steps() sprite-sheet animation
-export function renderSprite({ palette, frames }, scale) {
-  const h = frames[0].length, w = frames[0][0].length;
-  const cv = document.createElement('canvas');
-  cv.width = w * scale * frames.length;
-  cv.height = h * scale;
-  const ctx = cv.getContext('2d');
-  frames.forEach((f, i) => f.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch === '.') return;
-    ctx.fillStyle = palette[ch];
-    ctx.fillRect((i * w + x) * scale, y * scale, scale, scale);
-  })));
-  return cv;
-}
-
-export const CAST = ['cat', 'cat', 'dog', 'dog', 'pig', 'pig', 'chicken', 'chicken', 'horse', 'pikachu', 'bulbasaur', 'charmander', 'squirtle', 'steve', 'creeper', 'zombie', 'toph'];
+// The walkers on the ground, in both modes: Hikaru's three dogs and five cats, in their real order of size, then the page's older
+// pixel characters. Side view, facing right, 2 walk frames side by side in one image at twice the page size
+// (design/critters/README.md). Sizes are page pixels, all multiples of 5: --crit (styles.css) draws them at .8 on a phone,
+// still in whole pixels
+export const SHEET = { src: '/img/critters.webp', w: 190, h: 635 };
+// front to back: the small cats walk in front, so a dog never hides them
+export const CAST = [
+  { name: 'Sakura', w: 50, h: 40, y: 385 }, // the smallest: a densely striped tabby
+  { name: 'Kana', w: 50, h: 45, y: 110 }, // the tabby; Hana's twin, the same size
+  { name: 'Hana', w: 50, h: 45, y: 155 }, // the tabby with white patches
+  { name: 'Momo', w: 55, h: 50, y: 60 }, // the female Siamese: four white paws, and white round her neck like a scarf
+  { name: 'Sansão', w: 60, h: 55, y: 200 }, // the male Siamese, the biggest cat: the whole face black
+  { name: 'Yuki', w: 70, h: 60, y: 0 }, // the golden
+  { name: 'Hana', w: 95, h: 65, y: 255 }, // the black Labrador, bigger than the golden; she shares the cat's name
+  { name: 'Ryo', w: 85, h: 65, y: 320 }, // the Akita
+  { name: 'Toph', w: 35, h: 55, y: 425 },
+  { name: 'Bulbasaur', w: 50, h: 40, y: 480 },
+  { name: 'Steve', w: 30, h: 55, y: 520 },
+  { name: 'Creeper', w: 30, h: 60, y: 575 },
+];
 const rand = (a, b) => a + Math.random() * (b - a);
 
 export function initCritters(container) {
-  const scale = innerWidth < 600 ? 2 : 3;
-  const sheets = {};
-  const walkers = CAST.map((name) => {
-    const s = SPRITES[name];
-    const n = s.frames.length, w = s.frames[0][0].length * scale, h = s.frames[0].length * scale;
-    sheets[name] ??= renderSprite(s, scale).toDataURL();
-    const speed = name === 'horse' ? 60 : rand(20, 45);
+  const root = document.documentElement;
+  const px = (v) => `calc(${v}px * var(--crit))`;
+  // whole screen pixels only: between two pixels the browser blends them, and the drawing shimmers
+  const snap = (x) => Math.round(x * devicePixelRatio) / devicePixelRatio;
+  const walkers = CAST.map((s) => {
+    const speed = Math.random() < 0.5 ? 20 : 30; // px a second: a pixel every 3 or 2 frames of a 60 Hz screen, so the steps are even
     const el = document.createElement('div');
     el.className = 'critter';
-    el.style.cssText = `width:${w}px;height:${h}px;background-image:url(${sheets[name]});background-size:${w * n}px ${h}px;`
-      + `--sw:${w * n}px;--n:${n};animation-duration:${Math.max(0.25, 16 / speed).toFixed(2)}s`;
-    container.append(el);
-    const c = { el, w, speed, x: rand(0, Math.max(0, innerWidth - w)), dir: Math.random() < 0.5 ? 1 : -1, jitter: name === 'chicken', walk: null, timer: 0 };
-    return c;
+    el.style.cssText = `width:${px(s.w)};height:${px(s.h)};--stride:${(16 / speed).toFixed(2)}s`;
+    for (const x of [0, -s.w]) { // the two walk frames, one over the other
+      const frame = document.createElement('i');
+      frame.style.background = `url(${SHEET.src}) ${px(x)} ${px(-s.y)} / ${px(SHEET.w)} ${px(SHEET.h)} no-repeat`;
+      el.append(frame);
+    }
+    container.prepend(el); // the first in the cast walks in front
+    const w = el.offsetWidth;
+    return { el, name: s.name, w, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), y: 0, dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false };
   });
 
-  // each stretch of a walk is one Web Animation of transform, which the compositor runs off the main thread; JS only picks
-  // the next stretch when one ends: walk on, turn round (about every 11 s, and at the edges), or stand still for a moment
-  const pose = (x, dir) => `translateX(${x.toFixed(1)}px) scaleX(${dir})`;
-  const chance = (rate, secs) => Math.random() < 1 - Math.exp(-rate * secs);
+  // each stretch of a walk is one Web Animation of transform, which the compositor runs off the main thread. JS only picks the
+  // next stretch when one ends, and a stretch ends only where the critter turns or rests, so the hand-over never shows
+  const pose = (x, dir, y = 0) => `translate(${x.toFixed(3)}px, ${y.toFixed(3)}px) scaleX(${dir})`;
+  const xOf = (c) => new DOMMatrix(getComputedStyle(c.el).transform).m41;
+  function play(c, frames, duration) {
+    const before = c.walk;
+    c.walk = c.el.animate(frames, { duration, fill: 'forwards' });
+    before?.cancel(); // a finished one still holds its last pose, over the inline transform of a drag
+  }
   function next(c) {
+    if (c.held) { c.due = true; return; } // under the pointer: it walks on when the pointer leaves
     const max = Math.max(0, innerWidth - c.w);
     c.x = Math.min(Math.max(c.x, 0), max);
-    if (!max) { c.el.style.transform = pose(0, c.dir); return; } // no room to walk: it just stands
-    if (c.jitter) { c.speed = rand(20, 50); if (Math.random() < 0.3) c.dir = -c.dir; } // a chicken changes pace every half second
+    if (!max) { c.walk?.cancel(); c.el.style.transform = pose(0, c.dir); return; } // no room to walk: it just stands
     if (c.x <= 0) c.dir = 1; else if (c.x >= max) c.dir = -1;
     const room = c.dir > 0 ? max - c.x : c.x;
-    const secs = Math.min(c.jitter ? rand(0.2, 0.8) : rand(2, 8), room / c.speed);
-    const to = c.x + c.dir * c.speed * secs;
+    const to = snap(c.x + c.dir * Math.min(rand(2, 15) * c.speed, room));
+    const far = Math.abs(to - c.x), steps = Math.max(1, Math.round(far * devicePixelRatio));
     c.el.classList.remove('stop');
-    c.walk = c.el.animate([{ transform: pose(c.x, c.dir) }, { transform: pose(to, c.dir) }], { duration: secs * 1000, easing: 'linear', fill: 'forwards' });
+    play(c, [{ transform: pose(c.x, c.dir), easing: `steps(${steps})` }, { transform: pose(to, c.dir) }], far / c.speed * 1000);
     c.walk.onfinish = () => {
       c.x = to;
-      if (secs && chance(c.jitter ? 0.13 : 0.027, secs)) { // a pause, now and then
+      if (Math.random() < 0.25) { // a rest, now and then
         c.el.classList.add('stop');
         c.timer = setTimeout(() => next(c), rand(500, 1500));
       } else {
-        if (chance(1 / 11, secs)) c.dir = -c.dir;
+        c.dir = -c.dir;
         next(c);
       }
     };
   }
   // they walk under reduced motion too (a small, slow, ambient motion the site's owner chose to keep)
   walkers.forEach(next);
-  // a shrink must not leave a critter off-screen: each restarts from where it stands now
-  addEventListener('resize', () => walkers.forEach((c) => {
-    c.x = new DOMMatrix(getComputedStyle(c.el).transform).m41;
+
+  // the pointer over a critter (or a tap on it) stops it and shows its name. The lane lies under the deck's stage, which takes the
+  // pointer events, so the critter is found by position; the front one wins, and a card or a control on top of the lane hides it
+  const tag = document.createElement('div');
+  tag.className = 'critter-name';
+  tag.setAttribute('aria-hidden', 'true');
+  container.after(tag);
+  let named = null, fade = 0;
+  function place(c) {
+    const r = c.el.getBoundingClientRect(), half = tag.offsetWidth / 2 + 4;
+    tag.style.transform = `translate(${Math.min(Math.max(r.left + r.width / 2, half), innerWidth - half).toFixed(1)}px, ${Math.max(r.top - 4, 24).toFixed(1)}px) translate(-50%, -100%)`;
+  }
+  function show(c) {
+    if (c === named) return;
+    if (named) {
+      named.held = false;
+      if (named.walk?.playState === 'paused') { named.el.classList.remove('stop'); named.walk.play(); }
+      else if (named.due) { named.due = false; next(named); }
+    }
+    named = c;
+    tag.classList.toggle('on', !!c);
+    root.toggleAttribute('data-critter', !!c); // the cursor (styles.css)
+    if (!c) return;
+    c.held = true;
+    if (c.walk?.playState === 'running') { c.walk.pause(); c.el.classList.add('stop'); }
+    tag.textContent = c.name;
+    place(c);
+  }
+  function point(e) {
+    clearTimeout(fade);
+    const lane = container.getBoundingClientRect(), { clientX: x, clientY: y } = e;
+    const near = e.pointerType === 'mouse' ? 2 : 10; // a finger is wider than Sakura
+    const free = y >= lane.top && y <= lane.bottom && !e.target.closest?.('.card, button, a');
+    show((free && walkers.find((c) => { const r = c.el.getBoundingClientRect(); return !c.air && x >= r.left - near && x <= r.right + near && y >= r.top - near; })) || null);
+  }
+
+  // press and drag picks the critter up, legs still going; let go and it falls back to the ground
+  let grab = null, dragged = false; // grab: { c, px, py, top, x }, from the press to the release
+  function lift(c) {
+    c.x = xOf(c);
     c.walk?.cancel(); clearTimeout(c.timer);
+    c.due = false; c.air = dragged = true;
+    c.el.classList.remove('stop');
+    c.el.style.zIndex = 1;
+    container.classList.add('up');
+    root.setAttribute('data-critter', 'held');
+  }
+  function land(c) {
+    c.air = false;
+    c.el.style.zIndex = '';
+    container.classList.toggle('up', walkers.some((o) => o.air));
     next(c);
-  }));
+  }
+  function drop(c) {
+    show(null);
+    const down = pose(c.x, c.dir), t = Math.sqrt(-2 * c.y / 2600) * 1000; // free fall, at 2600 px/s²
+    const fall = 'cubic-bezier(.33, 0, .67, .33)', rise = 'cubic-bezier(.33, .67, .67, 1)';
+    // then one small bounce, 6% of the height, which takes 49% of the fall's time
+    play(c, [
+      { transform: pose(c.x, c.dir, c.y), easing: fall }, { transform: down, easing: rise, offset: 0.671 },
+      { transform: pose(c.x, c.dir, c.y * 0.06), easing: fall, offset: 0.836 }, { transform: down },
+    ], t * 1.49);
+    c.walk.onfinish = () => land(c);
+  }
+  // all in the capture phase: while a critter is in hand, the deck and the pager never see the pointer
+  addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button) return;
+    dragged = false;
+    point(e);
+    if (!named) return;
+    e.stopPropagation();
+    grab = { c: named, px: e.clientX, py: e.clientY, top: named.el.getBoundingClientRect().top, x: 0 };
+  }, true);
+  for (const type of ['touchstart', 'mousedown']) { // no native scroll, no text selection
+    addEventListener(type, (e) => { if (grab) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
+  }
+  addEventListener('pointermove', (e) => {
+    if (!grab) { if (e.pointerType === 'mouse') point(e); return; }
+    if (!e.isPrimary) return;
+    if (!e.buttons) { release(e); return; } // let go outside the window
+    e.stopPropagation();
+    const { c } = grab, dx = e.clientX - grab.px, dy = e.clientY - grab.py;
+    if (!c.air) {
+      if (Math.hypot(dx, dy) < 4) return; // still a tap
+      lift(c);
+      grab.x = c.x;
+    }
+    c.x = snap(Math.min(Math.max(grab.x + dx, 0), Math.max(0, innerWidth - c.w)));
+    c.y = snap(Math.min(Math.max(dy, -grab.top), 0));
+    c.el.style.transform = pose(c.x, c.dir, c.y);
+    place(c);
+  }, true);
+  function release(e) {
+    if (!grab || !e.isPrimary) return;
+    const { c } = grab;
+    grab = null;
+    if (c.air) drop(c);
+    else if (e.pointerType !== 'mouse') fade = setTimeout(show, 2000, null); // a finger leaves no hover: the name goes by itself
+  }
+  addEventListener('pointerup', release, true);
+  addEventListener('pointercancel', release, true);
+  addEventListener('click', (e) => { if (dragged && e.detail) { dragged = false; e.preventDefault(); e.stopPropagation(); } }, true); // a drop is not a click on a card
+  root.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !grab) show(null); }); // a lifted finger "leaves" too
+
+  // a shrink must not leave a critter off-screen: each restarts from where it stands now
+  addEventListener('resize', () => { grab = null; show(null); walkers.forEach((c) => {
+    c.x = snap(xOf(c));
+    c.w = c.el.offsetWidth;
+    c.walk?.cancel(); clearTimeout(c.timer);
+    land(c);
+  }); });
 }

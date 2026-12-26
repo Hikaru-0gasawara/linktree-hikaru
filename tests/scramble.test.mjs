@@ -1,22 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frameText, settleAt, kind, DURATION } from '../site/scramble.js';
+import { kind, randomChar, formTime, readingAt, columnAt } from '../site/scramble.js';
 
-test('scramble: starts on the old text, ends exactly on the new one', () => {
-  const from = 'Estudante de Engenharia', to = 'Computer Engineering Student';
-  assert.equal(frameText(from, to, 0).slice(0, 8), from.slice(0, 8)); // (the new text's space at 8 stands still)
-  assert.equal(frameText(from, to, DURATION), to);
-  for (let i = 0; i < 40; i++) assert.ok(settleAt(i, 40) < DURATION);
+test('scramble: a character runs through its own kind; spaces and punctuation stand still', () => {
+  for (const c of [...'AÇzé7ア・専'].filter(kind)) for (let t = 0; t < 40; t++) assert.equal(kind(randomChar(kind(c), 3, t)), kind(c), c);
+  for (const c of ' ·—.,:×+') assert.equal(kind(c), null, `"${c}"`);
 });
 
-test('scramble: each character runs through its own kind; spaces and punctuation stand still', () => {
-  const to = 'Stack · ESP32 — 専門 プロジェクト';
-  for (const t of [200, 300, 400]) {
-    const f = frameText('', to, t);
-    assert.equal(f.length, to.length);
-    [...to].forEach((c, i) => {
-      if (!kind(c)) assert.equal(f[i], c, `${t}ms: "${c}" at ${i}`);
-      else assert.equal(kind(f[i]), kind(c), `${t}ms: "${f[i]}" for "${c}"`);
-    });
+test('scramble: Portuguese and English settle strictly left to right, the last letter on time', () => {
+  for (const n of [1, 2, 9, 180]) {
+    for (let i = 1; i < n; i++) assert.ok(readingAt(i, n) > readingAt(i - 1, n), `${i} of ${n}`);
+    assert.ok(readingAt(n - 1, n) <= 60 + formTime(n));
   }
+  assert.ok(formTime(5) < formTime(60) && formTime(1e4) === 1100);
+});
+
+test('scramble: Japanese settles from the right edge to the left, with some chance in it', () => {
+  const mean = (x) => { let s = 0; for (let i = 0; i < 200; i++) s += columnAt(x, 0.5, i); return s / 200; };
+  assert.ok(mean(1) < mean(0.5) && mean(0.5) < mean(0));
+  assert.ok(columnAt(0.5, 0, 1) < columnAt(0.5, 1, 1)); // a column from its top
+  assert.ok(new Set(Array.from({ length: 20 }, (_, i) => Math.round(columnAt(0.5, 0.5, i)))).size > 10);
+  for (let i = 0; i < 200; i++) assert.ok(columnAt(0, 1, i) <= 1360);
 });
