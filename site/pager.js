@@ -1,6 +1,6 @@
 // Plain mode turns one card per gesture. Keys and the scrollbar use the native snap (styles.css); a wheel tick, a short trackpad
 // push or a short swipe would only nudge the page and snap back, so those are taken here: each goes to the next card that way.
-//   stops  each card's (or group row's) top in the track, measured when a gesture starts
+//   stops  each card's top in the track, measured when a gesture starts
 // A card taller than the screen scrolls natively until its edge; the next gesture then turns the page.
 
 // where a gesture in `dir` goes from scroll `y`: the next stop that way, or null to leave it to the native scroll
@@ -16,7 +16,7 @@ export function pageTarget(stops, y, view, dir, max) {
 
 export function initPager(track, reduced) {
   const root = document.documentElement;
-  const targets = [...track.querySelectorAll('.deck-slot > .tcg-card > .face-front, .deck-slot > .fan-item:first-of-type > .tcg-card > .face-front')];
+  const targets = [...track.querySelectorAll('.face-front')];
   let last = 0, lockUntil = 0;
   const stopsNow = () => targets.map((el) => el.offsetTop); // layout offsets (the track is their offsetParent), not client rects:
   // a leaving card is scaled down (reveal.js)
@@ -39,7 +39,7 @@ export function initPager(track, reduced) {
   }, { passive: false });
 
   // a vertical swipe of 30px or more turns the page. The page does not follow the finger: a native drag would end in the snap
-  // pulling it back to where it was, against this turn. A card taller than the screen, and a group's sideways row, pan natively.
+  // pulling it back to where it was, against this turn. A card taller than the screen pans natively.
   let from = null; // { x, y, top, to }: to is undefined until the swipe's direction is known, null when it pans natively
   track.addEventListener('touchstart', (e) => {
     from = !root.classList.contains('tcg') && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, top: track.scrollTop } : null;
@@ -49,7 +49,7 @@ export function initPager(track, reduced) {
     const t = e.touches[0], dy = from.y - t.clientY, dx = t.clientX - from.x;
     if (from.to === undefined) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
-      if (Math.abs(dx) > Math.abs(dy)) { from = null; return; } // sideways: a group's row
+      if (Math.abs(dx) > Math.abs(dy)) { from = null; return; } // sideways: not a page turn
       const view = track.clientHeight;
       from.to = pageTarget(stopsNow(), from.top, view, Math.sign(dy), track.scrollHeight - view);
     }

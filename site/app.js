@@ -1,6 +1,6 @@
 import { STRINGS, BIRTH_DATE, ageOn, resumeUrl, loadLang, saveLang } from './i18n.js';
 import { saveTcg, fitScale, IDENTITY } from './tcg.js';
-import { deckScale, fanLayout, fanPose } from './deck.js';
+import { deckScale } from './deck.js';
 import { initDeck } from './tcg-dom.js';
 import { initCritters } from './critters.js';
 import { initReveal } from './reveal.js';
@@ -38,27 +38,22 @@ function apply(lang) {
   if (root.classList.contains('tcg')) labelCards(s);
 }
 
-// Hikaru's card has its own label; project cards are named by their title; image cards by a data-label key on the card or its
-// slot; the top card of a group's pack also says the pack opens as a fan
+// Hikaru's card has its own label; project cards are named by their title; printed Magic cards by their data-label key
 const labelCards = (s) => {
   for (const c of cards) {
-    const slot = c.closest('.deck-slot'), key = c.closest('[data-label]')?.dataset.label;
-    let label = slot.dataset.card === 'hikaru' ? s.cardLabel : key ? s[key] : c.querySelector('.name .sr').textContent;
-    if (isGroup(slot) && c === slot.querySelector('.tcg-card')) label += ` · ${s.groupHint.replace('{n}', slot.querySelectorAll('.tcg-card').length)}`;
-    c.setAttribute('aria-label', label);
+    const hikaru = c.closest('.deck-slot').dataset.card === 'hikaru';
+    c.setAttribute('aria-label', hikaru ? s.cardLabel : s[c.dataset.label] ?? c.querySelector('.name .sr').textContent);
   }
 };
 
 const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const toggle = document.querySelector('.tcg-toggle');
 const flipBtn = document.querySelector('.tcg-flip');
 const resetBtn = document.querySelector('.tcg-reset');
 const closeBtn = document.querySelector('.deck-close');
 const cards = [...document.querySelectorAll('.tcg-card')];
 const slots = [...document.querySelectorAll('.deck-slot')];
-const isGroup = (slot) => !!slot?.hasAttribute('data-group');
-// a closed group is a pack: only its top card takes focus and clicks
-const packInert = (on) => { for (const sl of slots) if (isGroup(sl)) [...sl.querySelectorAll('.fan-item')].slice(1).forEach((it) => { it.inert = on; }); };
 const fit = document.querySelector('.tcg-fit');
 const stage = document.querySelector('.tcg-stage');
 const front = document.querySelector('.face-front');
@@ -83,11 +78,10 @@ const focused = () => root.classList.contains('deck-focus');
 // the whole deck shows one face; only a focused card turns on its own
 let back = false;
 const deckFace = () => (back ? [0, 1, 0, 0] : IDENTITY); // 180° about Y
-let group = null; // the open card group: { slot, items (.fan-item), ctl (one controller per card), sel (focused card or -1) }
 const fitNow = () => {
-  fit.style.setProperty('--s', focused() ? fitScale(innerWidth, innerHeight)
-    : group ? fanLayout(innerWidth, innerHeight, group.items.length).s : deckScale(innerWidth, innerHeight));
-  root.style.setProperty('--ds', deckScale(innerWidth, innerHeight)); // the control bar follows the deck's card (styles.css)
+  const room = [innerWidth, innerHeight, crittersEl.offsetHeight], ds = deckScale(...room);
+  fit.style.setProperty('--s', focused() ? fitScale(...room) : ds);
+  root.style.setProperty('--ds', ds); // the control bar follows the deck's card (styles.css)
 };
 
 // the head script already chose the mode; this syncs the DOM to it
@@ -97,11 +91,8 @@ function setMode(on) {
   if (on) {
     for (const c of cards) { c.tabIndex = 0; c.setAttribute('role', 'group'); }
     labelCards(STRINGS[current]);
-    packInert(true);
   } else {
-    closeGroup();
     setFocus(false);
-    packInert(false);
     back = false;
     for (const c of cards) for (const a of ['tabindex', 'role', 'aria-label']) c.removeAttribute(a);
   }
@@ -109,134 +100,96 @@ function setMode(on) {
 }
 
 let current = loadLang(storage, navigator.languages);
-labelRail = initGutter(track, document.querySelector('.rail'), document.querySelector('.drift'), matchMedia('(prefers-reduced-motion: reduce)'));
+labelRail = initGutter(track, document.querySelector('.rail'), document.querySelector('.drift'), reduced);
 apply(current);
 setMode(root.classList.contains('tcg'));
 initCritters(crittersEl); // once, for both modes
 const deck = initDeck(track);
 initReveal(track);
-initPager(track, matchMedia('(prefers-reduced-motion: reduce)'));
-const turnAll = () => { for (const c of deck.controllers) c.turnTo(deckFace()); };
-// Flip and Reset act on the focused card; with a group's fan open, on all of its cards; otherwise on the whole deck
-const focusedCtl = () => (group ? group.ctl[group.sel] : deck.controllers[deck.current()]);
-flipBtn.addEventListener('click', () => {
-  if (focused()) focusedCtl()?.flip(); else if (group) group.ctl.forEach((c) => c.flip()); else { back = !back; turnAll(); }
-});
-resetBtn.addEventListener('click', () => {
-  if (focused()) focusedCtl()?.reset(); else if (group) group.ctl.forEach((c) => c.reset()); else { back = false; turnAll(); }
-});
+initPager(track, reduced);
+// the turn ripples through the pile, from the current card outwards
+const turnAll = () => deck.controllers.forEach((c, i) => c.turnTo(deckFace(), Math.abs(i - deck.current()) * 45));
+// Flip and Reset act on the focused card, otherwise on the whole deck
+const focusedCtl = () => deck.controllers[deck.current()];
+flipBtn.addEventListener('click', () => { if (focused()) focusedCtl()?.flip(); else { back = !back; turnAll(); } });
+resetBtn.addEventListener('click', () => { if (focused()) focusedCtl()?.reset(); else { back = false; turnAll(); } });
 toggle.addEventListener('click', () => {
   const on = !root.classList.contains('tcg');
   saveTcg(storage, on); // only an explicit choice is stored, so the pointer default keeps applying otherwise
   root.classList.add('switched'); // the plain name's letters and icons came in at load; a mode switch doesn't replay them
-  setMode(on);
+  // one mode dissolves into the other where the browser can; without view transitions, or with reduced motion, it just changes
+  if (!document.startViewTransition || reduced.matches) { setMode(on); return; }
+  document.startViewTransition(() => setMode(on)).ready.catch(() => {}); // skipped (a second click, a hidden tab): the mode changed anyway
 });
 
 // focus mode: a click or tap on the current card (or Enter/Space on it) grows it to the full fit size, fades the others and
 // lets a drag rotate it; ✕, a click beside the card, Escape or leaving card mode turn it back to the deck's face and leave.
-// Inside an open group the focused card is the one picked from the fan; the rest of the fan fades.
 function setFocus(yes) {
   if (yes === focused()) return;
   if (!yes) focusedCtl()?.turnTo(deckFace());
-  if (group) {
-    if (!yes) { group.items[group.sel]?.classList.remove('sel'); group.sel = -1; }
-    group.items.forEach((it, j) => { it.inert = yes && j !== group.sel; });
-  }
   root.classList.toggle('deck-focus', yes);
-  if (!group) deck.lockPaging(yes);
+  deck.lockPaging(yes);
   fitNow();
 }
-
-// a group: a click on its pack (or Enter/Space) opens its cards as a fan, like a hand of cards; a click on a card of the fan
-// focuses that card. Paging stays locked while the fan is open.
-function layoutFan() {
-  const n = group.items.length, { spread } = fanLayout(innerWidth, innerHeight, n);
-  group.items.forEach((it, i) => {
-    const { x, y, rz } = fanPose(i, n, spread);
-    it.style.setProperty('--fx', `${(x * 100).toFixed(2)}%`);
-    it.style.setProperty('--fy', `${(y * 100).toFixed(2)}%`);
-    it.style.setProperty('--fr', `${rz.toFixed(2)}deg`);
-  });
-}
-function openGroup(slot) {
-  group = { slot, items: [...slot.querySelectorAll('.fan-item')], ctl: deck.cards[slots.indexOf(slot)], sel: -1 };
-  for (const it of group.items) it.inert = false;
-  deck.lockPaging(true);
-  slot.classList.add('open');
-  root.classList.add('group-open');
-  layoutFan();
-  fitNow();
-}
-function closeGroup() {
-  if (!group) return;
-  setFocus(false);
-  const { slot, items, ctl } = group;
-  group = null;
-  for (const c of ctl) c.turnTo(deckFace());
-  for (const it of items) for (const v of ['--fx', '--fy', '--fr']) it.style.removeProperty(v);
-  packInert(true);
-  slot.classList.remove('open');
-  root.classList.remove('group-open');
-  deck.lockPaging(false);
-  fitNow();
-}
-const select = (j) => { group.sel = j; group.items[j].classList.add('sel'); setFocus(true); };
-function activate(card) {
-  const slot = card.closest('.deck-slot');
-  if (group) { const j = group.items.findIndex((it) => it.contains(card)); if (j >= 0) select(j); }
-  else if (isGroup(slot)) openGroup(slot);
-  else setFocus(true);
-}
-// ✕, Escape and a click beside the card step back one level: focused card, then the fan, then the deck
-const stepBack = () => (focused() ? setFocus(false) : closeGroup());
 
 let tap = null; // a press on a card of the current slot that may still be a tap (< 6px); links and buttons keep their own tap
 stage.addEventListener('pointerdown', (e) => {
   const card = e.target.closest('.tcg-card');
   const ok = root.classList.contains('tcg') && !focused() && e.button === 0 && card && slots[deck.current()]?.contains(card) && !e.target.closest('a, button');
-  tap = ok ? { id: e.pointerId, x: e.clientX, y: e.clientY, card } : null;
+  tap = ok ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
 });
 addEventListener('pointerup', (e) => {
-  if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) activate(tap.card);
+  if (tap?.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) setFocus(true);
   tap = null;
 });
 addEventListener('pointercancel', () => { tap = null; }); // the swipe became a leaf
-stage.addEventListener('click', (e) => { if ((focused() || group) && !e.target.closest('.tcg-card')) stepBack(); });
+stage.addEventListener('click', (e) => { if (focused() && !e.target.closest('.tcg-card')) setFocus(false); });
 closeBtn.addEventListener('click', () => {
-  const was = group?.items[group.sel]?.querySelector('.tcg-card'); // back in the fan, focus returns to the card it came from
-  stepBack();
-  (was ?? slots[deck.current()]?.querySelector('.tcg-card'))?.focus({ preventScroll: true });
+  setFocus(false);
+  slots[deck.current()]?.querySelector('.tcg-card').focus({ preventScroll: true });
 });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && (focused() || group)) closeBtn.click(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && focused()) closeBtn.click(); });
 addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && !focused() && e.target.classList?.contains('tcg-card') && slots[deck.current()]?.contains(e.target)) {
     e.preventDefault();
-    activate(e.target);
+    setFocus(true);
   }
 });
 
 let raf = 0;
-addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; fitNow(); if (group) layoutFan(); if (focused() || group) deck.lockPaging(true); }); });
+addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; fitNow(); if (focused()) deck.lockPaging(true); }); });
 
-// The visible text scrambles into the new language (scramble.js); a click mid-scramble finishes it and starts the next.
-// With reduced motion: 75ms fade out, swap, 75ms fade in; a click mid-fade restarts the timer, which always clears the class.
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const TEXT = '[data-i18n], #ageSuffix, #skills, .rail button, .rail-hint';
-let timer, stopScramble = () => {};
+// The text on screen scrambles into the new language (scramble.js); a click mid-scramble finishes it and starts the next.
+// With reduced motion too: the letters change in place and nothing travels; only the blocks' glide is left out.
+const TEXT = 'h1.name, [data-i18n], #age, #ageSuffix, #skills, .rail button, .rail-hint';
+// the cards that show: in card mode the current one and the one just passed, which lies half uncovered beside it
+const shownCards = () => (root.classList.contains('tcg') ? slots.slice(Math.max(deck.current() - 1, 0), deck.current() + 1) : slots);
+const textOnScreen = () => {
+  const shown = shownCards();
+  return [...document.querySelectorAll(TEXT)].filter((el) => {
+    const slot = el.closest('.deck-slot'), r = el.getBoundingClientRect();
+    return (!slot || shown.includes(slot)) && r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  });
+};
+// the new text can take more or fewer lines: a card's blocks glide to their new places instead of jumping
+function applyGliding(lang) {
+  const blocks = shownCards().flatMap((sl) => [...sl.querySelector('.card').children]);
+  const tops = blocks.map((b) => b.offsetTop);
+  apply(lang);
+  if (reduced.matches) return;
+  blocks.forEach((b, i) => {
+    const dy = tops[i] - b.offsetTop;
+    if (dy) b.animate({ translate: [`0 ${dy}px`, '0 0'] }, { duration: 450, easing: 'cubic-bezier(.2, .7, .2, 1)', composite: 'add' });
+  });
+}
+let stopScramble = () => {};
 function switchTo(lang) {
   if (lang === current) return;
   current = lang;
   saveLang(storage, lang);
-  if (reduced.matches) {
-    root.classList.add('swapping');
-    clearTimeout(timer);
-    timer = setTimeout(() => { apply(lang); root.classList.remove('swapping'); }, 75);
-    return;
-  }
   stopScramble();
-  const els = [...document.querySelectorAll(TEXT)].filter((el) => el.getClientRects().length);
-  const before = els.map((el) => el.textContent);
-  apply(lang);
-  stopScramble = scramble(els, before);
+  for (const b of langButtons) b.setAttribute('aria-pressed', b.dataset.lang === lang); // the press answers at once
+  stopScramble = scramble(textOnScreen, () => applyGliding(lang), lang === 'ja');
 }
-for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => switchTo(b.dataset.lang));
+const langButtons = document.querySelectorAll('[data-lang]');
+for (const b of langButtons) b.addEventListener('click', () => switchTo(b.dataset.lang));

@@ -23,11 +23,11 @@ export function scatter(seed, counts) {
 // the deck's offset for a layer moving at `speed` of the scroll, wrapped to the band height
 export const driftY = (scroll, speed, h) => (h > 0 ? -((scroll * speed) % h) : 0);
 
-// a project card by its title; the Magic group by its top card, Hikaru's Magic business card (the only one plain mode shows)
+// a project card by its title, a printed Magic card by its slot's data-rail key
 const railName = (slot, s) => {
   const key = slot.querySelector('h2.name[data-i18n]')?.dataset.i18n;
   if (key) return s[key];
-  return slot.dataset.card === 'hikaru' ? 'Hikaru' : s.railMtg;
+  return slot.dataset.card === 'hikaru' ? 'Hikaru' : s[slot.dataset.rail];
 };
 
 export function initGutter(track, rail, drift, reduced) {

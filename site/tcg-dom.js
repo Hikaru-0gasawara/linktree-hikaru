@@ -17,25 +17,27 @@ function cubicBezier(x1, y1, x2, y2) {
     return b(y1, y2, t);
   };
 }
-const ease = cubicBezier(0.2, 0.7, 0.2, 1);
+const ease = cubicBezier(0.4, 0.1, 0.2, 1);
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 
 export function initCard(cardEl) {
   const front = cardEl.querySelector('.face-front');
   const sheen = front.querySelector('.sheen');
   let q = IDENTITY;
+  let lift = 0; // px towards the viewer while the card turns over
   let anim = 0; // rAF id of the running inertia or flip
   let press = null; // { id, x, y, lastX, lastY, moved, samples }
   let dragged = false; // swallow the click that follows a drag
 
   function write() {
-    cardEl.style.setProperty('--rot', quatToCss(q));
+    cardEl.style.setProperty('--rot', (lift ? `translateZ(${lift.toFixed(1)}px) ` : '') + quatToCss(q));
     front.inert = !facingFront(q);
     // front normal (0,0,1) rotated by the orientation; on the sheen itself, so only it restyles
     const [x, y, z, r] = q;
     sheen?.style.setProperty('--sheen-x', (2 * (x * z + r * y)).toFixed(3));
     sheen?.style.setProperty('--sheen-y', (2 * (y * z - r * x)).toFixed(3));
   }
-  const stop = () => { cancelAnimationFrame(anim); anim = 0; };
+  const stop = () => { cancelAnimationFrame(anim); anim = 0; lift = 0; };
 
   cardEl.addEventListener('pointerdown', (e) => {
     // only a focused card rotates; in browse the deck is a carousel (a swipe or wheel leafs it)
@@ -103,14 +105,17 @@ export function initCard(cardEl) {
     e.stopPropagation();
   }, true);
 
-  function turnTo(to) {
+  // the card lifts off the table as it turns and lands with it; delay (ms) lets the pile turn as a ripple
+  function turnTo(to, delay = 0) {
     if (!on()) return;
     stop();
     const from = q;
-    const start = performance.now();
+    const high = 60 * Math.min(Math.acos(Math.min(Math.abs(from.reduce((s, v, i) => s + v * to[i], 0)), 1)) / (Math.PI / 2), 1);
+    const start = performance.now() + (reduced.matches ? 0 : delay);
     const step = (now) => {
-      const t = Math.min((now - start) / 500, 1);
-      q = slerp(from, to, ease(t));
+      const t = clamp((now - start) / 600, 0, 1), e = ease(t);
+      q = slerp(from, to, e);
+      lift = reduced.matches ? 0 : high * Math.sin(Math.PI * e);
       write();
       anim = t < 1 ? requestAnimationFrame(step) : 0;
     };
@@ -150,7 +155,6 @@ export function initCard(cardEl) {
 export const setInteractive = (el, yes) => { el.closest('.deck-slot').inert = !yes; };
 
 const OMEGA = 11; // spring stiffness (1/s): critically damped, a leaf settles in about half a second
-const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 const PAGE = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1, Home: -Infinity, End: Infinity };
 
 // card mode: the track's native scroll (snap, one stop per card) sets the target; the shown progress follows it on a spring,
@@ -158,13 +162,8 @@ const PAGE = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1, Home: -Inf
 export function initDeck(track) {
   const slots = [...track.querySelectorAll('.deck-slot')];
   const n = slots.length;
-  // one controller per card; a group slot (several cards) answers as one, so the deck's face turns the whole pack
-  const cards = slots.map((s) => [...s.querySelectorAll('.tcg-card')].map(initCard));
-  const controllers = cards.map((cs) => (cs.length === 1 ? cs[0] : {
-    flip: () => cs.forEach((c) => c.flip()),
-    reset: () => cs.forEach((c) => c.reset()),
-    turnTo: (q) => cs.forEach((c) => c.turnTo(q)),
-  }));
+  const cards = slots.map((s) => s.querySelector('.tcg-card'));
+  const controllers = cards.map(initCard);
   const coarse = matchMedia('(pointer: coarse)'); // touch leafs sideways; mouse and trackpad scroll down
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   let cur = -1, raf = 0, locked = false, wasOn = null;
@@ -204,7 +203,7 @@ export function initDeck(track) {
       shades[i].style.opacity = shade;
     });
     if (Math.round(p) !== cur) {
-      if (cur >= 0) tiltOff(slots[cur]);
+      if (cur >= 0) tiltOff();
       // focus inside the card that is going inert moves to the new card: wrapper to wrapper, otherwise to its first
       // link or button, which does not consume arrows, so ←/→ keep paging
       const was = document.activeElement;
@@ -212,7 +211,7 @@ export function initDeck(track) {
       cur = Math.round(p);
       slots.forEach((slot, i) => setInteractive(slot, i === cur));
       if (handOff) {
-        const card = slots[cur].querySelector('.tcg-card');
+        const card = cards[cur];
         const to = was.classList.contains('tcg-card') ? card : card.querySelector('.face-front :is(a, button)') ?? card;
         to.focus({ preventScroll: true });
       }
@@ -221,6 +220,18 @@ export function initDeck(track) {
   const schedule = () => { raf ||= requestAnimationFrame(update); };
   track.addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', schedule);
+
+  // the pile spreads out from under the first card, one card after another, the nearest first
+  function fanOut() {
+    if (reduced.matches || root.classList.contains('no-enter')) return;
+    for (let i = 1; i < n && poseFor(i, 0).opacity; i++) {
+      const { x, y, rz } = poseFor(i, 0);
+      slots[i].animate(
+        { translate: [`${-x * CARD_W}px ${-y * CARD_W}px`, '0 0'], rotate: [`${-rz}deg`, '0deg'] },
+        { duration: 700, delay: 250 + i * 70, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' },
+      );
+    }
+  }
 
   // mode switch: start at card 1 with a fresh p; off, the plain page gets its slots back untouched
   const sync = () => {
@@ -231,7 +242,7 @@ export function initDeck(track) {
     track.scrollTo(0, 0);
     cur = -1;
     target = shown = vel = last = 0;
-    if (wasOn) schedule();
+    if (wasOn) { update(performance.now()); fanOut(); }
     else for (const slot of slots) { slot.inert = false; slot.removeAttribute('style'); }
   };
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
@@ -261,7 +272,7 @@ export function initDeck(track) {
       track.setPointerCapture(e.pointerId); // only now, so a click still reaches links and the card
       track.style.scrollSnapType = 'none';
       root.classList.add('leafing');
-      if (cur >= 0) tiltOff(slots[cur]);
+      if (cur >= 0) tiltOff();
     }
     drag.samples.push({ t: e.timeStamp, x: e.clientX });
     while (drag.samples[0].t < e.timeStamp - 100) drag.samples.shift();
@@ -297,31 +308,33 @@ export function initDeck(track) {
   }, { passive: false });
 
   // hover tilt (fine pointer, browse, full motion): the current card leans toward the cursor and its sheen follows
-  let tilt = [0, 0], aim = [0, 0], tiltRaf = 0;
-  function tiltOff(slot) {
-    tilt = aim = [0, 0];
-    cancelAnimationFrame(tiltRaf); tiltRaf = 0;
-    for (const card of slot.querySelectorAll('.tcg-card')) card.style.removeProperty('--tilt');
-    for (const sh of slot.querySelectorAll('.sheen')) for (const v of ['--tilt-x', '--tilt-y']) sh.style.removeProperty(v);
+  let tilt = [0, 0], tiltVel = [0, 0], aim = [0, 0], tiltRaf = 0, tiltAt = 0;
+  function tiltOff() {
+    tilt = tiltVel = aim = [0, 0];
+    cancelAnimationFrame(tiltRaf); tiltRaf = tiltAt = 0;
+    const sh = cards[cur].querySelector('.sheen');
+    cards[cur].style.removeProperty('--tilt');
+    for (const v of ['--tilt-x', '--tilt-y']) sh.style.removeProperty(v);
   }
-  function tiltStep() {
+  // on a spring in real time, so the lean feels the same at 60 and at 144 Hz
+  function tiltStep(now) {
     tiltRaf = 0;
     if (cur < 0) return;
-    tilt = tilt.map((t, i) => t + (aim[i] - t) * 0.18);
-    const [x, y] = tilt;
-    for (const card of slots[cur].querySelectorAll('.tcg-card')) { // a group's pack leans together
-      card.style.setProperty('--tilt', `rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`);
-      const sh = card.querySelector('.sheen');
-      sh?.style.setProperty('--tilt-x', (x * 0.35).toFixed(3));
-      sh?.style.setProperty('--tilt-y', (y * 0.35).toFixed(3));
-    }
-    if (Math.hypot(aim[0] - x, aim[1] - y) > 1e-3) tiltRaf = requestAnimationFrame(tiltStep);
-    else if (!aim[0] && !aim[1]) tiltOff(slots[cur]);
+    const dt = tiltAt ? Math.min((now - tiltAt) / 1000, 0.05) : 1 / 60;
+    tiltAt = now;
+    const next = aim.map((a, i) => springStep(tilt[i], tiltVel[i], a, dt, 16));
+    tilt = next.map((s) => s[0]); tiltVel = next.map((s) => s[1]);
+    const [x, y] = tilt, sh = cards[cur].querySelector('.sheen');
+    cards[cur].style.setProperty('--tilt', `rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg)`);
+    sh.style.setProperty('--tilt-x', (x * 0.5).toFixed(3));
+    sh.style.setProperty('--tilt-y', (y * 0.5).toFixed(3));
+    if (Math.hypot(aim[0] - x, aim[1] - y) + Math.hypot(...tiltVel) / 16 > 1e-3) tiltRaf = requestAnimationFrame(tiltStep);
+    else { tiltAt = 0; if (!aim[0] && !aim[1]) tiltOff(); }
   }
   const aimAt = (a) => { aim = a; tiltRaf ||= requestAnimationFrame(tiltStep); };
   track.addEventListener('pointermove', (e) => {
     if (!on() || locked || drag?.moved || cur < 0 || e.pointerType !== 'mouse' || !fine.matches || reduced.matches) return;
-    const r = slots[cur].querySelector('.tcg-card').getBoundingClientRect();
+    const r = cards[cur].getBoundingClientRect();
     const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     aimAt(inside ? [clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1), clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1)] : [0, 0]);
   });
@@ -331,10 +344,9 @@ export function initDeck(track) {
     current: () => cur,
     slots,
     controllers,
-    cards, // per slot, one controller per card
     // focus mode: no paging; overflow hidden keeps the snap position
     lockPaging(yes) {
-      if (yes && cur >= 0) tiltOff(slots[cur]);
+      if (yes && cur >= 0) tiltOff();
       // settle on the current stop first, so a tap during a snap never locks between cards
       if (yes) scrollToStop(Math.round(shown));
       locked = yes; track.style.overflow = yes ? 'hidden' : '';
