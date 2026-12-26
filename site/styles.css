@@ -559,11 +559,16 @@ html.tcg [data-card="hikaru"] .card.mf::after {
 .critter.stop i + i { opacity: 0; }
 @keyframes critter-a { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes critter-b { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+/* a floating one: a slow sway in place of the stride, and it hovers, resting or not */
+.critter.float i { animation: critter-a calc(var(--stride) * 3) step-end infinite, critter-float 1.4s steps(5) infinite alternate; }
+.critter.float i + i { animation-name: critter-b, critter-float; }
+@keyframes critter-float { from { translate: 0 -5px; } to { translate: 0 -10px; } }
 html[data-critter] { cursor: grab; }
 html[data-critter="held"] * { cursor: grabbing !important; }
 /* what a shaken critter throws about (tricks.js), over everything; the vines hang on the critter itself */
 .bits { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
 .bits b, .critter b { position: absolute; }
+.bits .night { position: absolute; inset: 0; }
 .bits b { left: 0; top: 0; font: 700 20px/1 sans-serif; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
 .critter i { transform-origin: 50% 100%; } /* it swells and rattles from its feet */
 /* the name over the critter under the pointer; critters.js places it */

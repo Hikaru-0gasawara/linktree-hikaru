@@ -50,3 +50,13 @@ test('flight: a cat lands on its feet, a dog may not', () => {
   assert.ok(touch(true) < 25, touch(true));
   assert.ok(touch(false) > 40, touch(false));
 });
+
+test('flight: what floats sinks slowly, turns upright in the air and still ends on the ground', () => {
+  const heavy = flight(dog, rest, room), light = flight({ ...dog, float: true }, rest, room);
+  assert.ok(light.length > 2.5 * heavy.length, [heavy.length, light.length]);
+  for (let i = 0; i < 100; i++) {
+    const f = flight({ ...dog, a: i * 29, float: true }, { vx: Math.sin(i) * 3500, vy: Math.cos(i * 1.7) * 3500, va: Math.sin(i * 2.3) * 1800 }, { width: 1000, floor: 1400 }), [q, last] = f.slice(-2);
+    assert.ok(f.length < 900, `${f.length} frames`);
+    assert.ok(last.y === 1400 - 65 / 2 && Math.abs(last.a % 360) === 0 && Math.hypot(last.x - q.x, last.y - q.y) < 2, JSON.stringify([q, last]));
+  }
+});

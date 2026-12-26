@@ -4,12 +4,15 @@ import { readFileSync } from 'node:fs';
 import { SHEET, CAST } from '../site/critters.js';
 import { TRICKS, shakeMeter } from '../site/tricks.js';
 
-test('the cast: Hikaru\'s five cats and three dogs, then the older pixel characters', () => {
-  assert.deepEqual(CAST.map((c) => c.name), ['Sakura', 'Kana', 'Hana', 'Momo', 'Sansão', 'Yuki', 'Hana', 'Ryo', 'Toph', 'Bulbasaur', 'Steve', 'Creeper']);
+const by = (trick) => CAST.find((c) => c.trick === trick); // two of them are called Hana
+
+test('the cast: Hikaru\'s five cats and three dogs, and the eight characters', () => {
+  assert.deepEqual(CAST.map((c) => c.name).sort(), ['Bulbasaur', 'Creeper', 'Darkrai', 'Hana', 'Hana', 'Kana', 'Momo', 'Mudkip', 'Piplup', 'Ryo', 'Sakura', 'Sansão', 'Steve', 'Toph', 'Totodile', 'Yuki']);
+  assert.deepEqual(CAST.filter((c) => c.feet).map((c) => c.name).sort(), ['Hana', 'Kana', 'Momo', 'Sakura', 'Sansão']); // the cats
 });
 
 test('the pets keep their real order of size', () => {
-  const [sakura, kana, hana, momo, sansao, yuki, labrador, ryo] = CAST.map((c) => c.h);
+  const [sakura, kana, hana, momo, sansao, yuki, labrador, ryo] = ['petals', 'letters', 'flowers', 'peaches', 'giant', 'snow', 'splash', 'coins'].map((t) => by(t).h);
   assert.equal(kana, hana); // twins
   assert.ok(sakura < kana && kana < momo && momo < sansao && sansao < yuki && yuki < labrador && yuki < ryo);
 });

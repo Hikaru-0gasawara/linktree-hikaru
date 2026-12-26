@@ -21,11 +21,11 @@ runtime dependencies. Live at https://hikaru-card.vercel.app/.
   image description and the résumé link follow it (`i18n.js`). On a switch, the letters on screen scramble where they are and
   then settle one by one in the new language: left to right in Portuguese and English, from the right edge and more at random
   in Japanese (`scramble.js`).
-- **Critters**: Hikaru's five cats and three dogs, in their real order of size, and four older pixel characters walk along the
+- **Critters**: Hikaru's five cats and three dogs, in their real order of size, and eight pixel characters walk along the
   ground in both modes (`critters.js`, `design/critters`). The pointer over one, or a tap, stops it and shows its
   name. Dragged, it hangs from the pointer; let go, it flies off with the hand's speed and spin, bounces off the window's edges
-  and gets up, and the cats land on their feet (`physics.js`). Shaken, each does a trick of its own: snow, coins, vines, an
-  explosion (`tricks.js`).
+  and gets up, the cats land on their feet and Darkrai floats down (`physics.js`). Shaken, each does a trick of its own: snow,
+  coins, a wave, an explosion (`tricks.js`).
 - **Accessibility**: real links and buttons, alt text in all three languages for every card image, and reduced-motion support:
   when the system asks for less motion (on Windows, "Animation effects" off), nothing tilts, swings, lifts or glides. The
   language scramble stays, because the letters change in place.

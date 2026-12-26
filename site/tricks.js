@@ -48,6 +48,9 @@ const ART = {
   rock: [['ssssss', 'sSssds', 'ssssss', 'sdssSs', 'ssssss', 'sSsdss'], { s: '#8b8b8b', S: '#a8a8a8', d: '#6c6c6c' }],
   gem: [['ssssss', 'scssss', 'sCcscs', 'ssssCs', 'scsscs', 'ssssss'], { s: '#8b8b8b', c: '#5fe0dc', C: '#d2fffb' }],
   puff: [['.www.', 'wwwww', 'wwwwW', 'wwwWW', '.WWW.'], { w: '#f2efe6', W: '#b9b5aa' }],
+  bubble: [['..ccc..', '.c...c.', 'cW....c', 'cW....c', 'c.....c', '.c...c.', '..ccc..'], { c: '#8fd8f5', W: '#ffffff' }],
+  jet: [['.dd.', 'dDDd', 'dDdd', '.dd.'], { d: '#3fa9e8', D: '#c4ecff' }],
+  wave: [['..www.....', '.wWWww....', 'wWbbbww...', 'Wbbbbbww..', 'bbbbBbbbww', 'bbBbbbbbbb', 'bbbbbbBbbb', 'BbbbbbbbbB', 'bbbBbbbbbb', 'bBbbbbBbbb'], { w: '#ffffff', W: '#bfe6ff', b: '#3d9be0', B: '#2b7cc0' }],
   shard: [['gG', 'Gg'], { g: '#5fae4a', G: '#2f6b2a' }],
 };
 const drawn = new Map();
@@ -158,6 +161,41 @@ export const TRICKS = {
     const { x, r } = middle(c);
     times(16, (i) => toss(draw('coin'), x, r.top + 6, { vx: rand(-190, 190), vy: rand(-700, -420), spin: rand(-500, 500), floor, bounce: 0.4, life: 2.2, delay: i * 45 }));
     return 3000;
+  },
+  bubbles(c) { // Piplup: bubbles that drift up
+    times(24, (i) => { const { x, y } = middle(c); toss(draw('bubble'), x + rand(-14, 14), y - 8, { vx: rand(-90, 90), vy: rand(-190, -70), g: -30, sway: rand(20, 80), life: rand(1.4, 2.4), delay: i * 45 }); });
+    return 3500;
+  },
+  wave(c, { all, floor }) { // Mudkip: a wave rolls down the whole lane, and the others ride over it
+    const tile = draw('wave'), el = bit({ url: tile.url, w: tile.w * 6, h: tile.h }), half = tile.w * 3, speed = 620, last = innerWidth + 2 * half;
+    const at = (d) => (c.dir > 0 ? d - half : innerWidth + half - d), y = floor - tile.h / 2;
+    el.animate([0, last].map((d) => ({ transform: `translate(${at(d)}px, ${y}px) scaleX(${-c.dir})` })), { duration: last / speed * 1000, fill: 'both' }).onfinish = () => el.remove();
+    times(Math.round(last / 45), (i) => toss(draw('drop'), at(i * 45), floor - tile.h, { vx: c.dir * rand(60, 260), vy: rand(-330, -140), g: 1100, floor, life: 0.8, delay: i * 45 / speed * 1000 }));
+    for (const o of all) if (o !== c) { const x = middle(o).x; hop(o, rand(34, 52), Math.max(0, (c.dir > 0 ? x : innerWidth - x) / speed * 1000)); }
+    return last / speed * 1000 + 900;
+  },
+  jet(c, { floor }) { // Totodile: a jet of water, forward, for as long as it lasts
+    times(44, (i) => setTimeout(() => {
+      const { x, y } = middle(c);
+      toss(draw('jet'), x + c.dir * c.w * 0.4, y - c.h * 0.2, { vx: c.dir * rand(430, 560), vy: rand(-270, -190), g: 900, floor, bounce: 0.25, life: 1.1 });
+    }, i * 30));
+    return 2600;
+  },
+  night(c, { all }) { // Darkrai: night falls round it, and the others doze off
+    const { x, y } = middle(c), dark = bit({ text: ' ' });
+    dark.className = 'night';
+    dark.style.background = `radial-gradient(circle at ${x}px ${y}px, #0a051800 50px, #0a0518e0 340px)`;
+    dark.animate({ opacity: [0, 1, 1, 0], offset: [0, 0.18, 0.8, 1] }, { duration: 3600, fill: 'both' }).onfinish = () => dark.remove();
+    all.forEach((o) => {
+      const { walk } = o;
+      if (o === c || o.held || walk?.playState !== 'running' || o.air) return;
+      walk.pause();
+      o.el.classList.add('stop');
+      setTimeout(() => { if (o.walk === walk && walk.playState === 'paused' && !o.held) { o.el.classList.remove('stop'); walk.play(); } }, 3300);
+      const { x: ox, r } = middle(o);
+      times(3, (i) => toss({ text: 'z', colour: '#cdbcff' }, ox, r.top - 4, { vx: 10, vy: -34, g: 0, sway: 22, life: 1.3, delay: 500 + i * 750 + rand(0, 300) }));
+    });
+    return 3700;
   },
   quake(c, { all, floor }) { // Toph: the earth itself; the wave runs out from under her
     const { x } = middle(c);

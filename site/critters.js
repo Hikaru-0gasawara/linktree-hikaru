@@ -1,25 +1,30 @@
 import { pendulum, flight } from './physics.js';
 import { TRICKS, shakeMeter } from './tricks.js';
 
-// The walkers on the ground, in both modes: Hikaru's three dogs and five cats, in their real order of size, then the page's older
-// pixel characters. Side view, facing right, 2 walk frames side by side in one image at twice the page size
+// The walkers on the ground, in both modes: Hikaru's three dogs and five cats, in their real order of size, and the characters
+// from the pictures he supplied. Side view, facing right, 2 walk frames side by side in one image at twice the page size
 // (design/critters/README.md). Sizes are page pixels, all multiples of 5: --crit (styles.css) draws them at .8 on a phone,
 // still in whole pixels
-export const SHEET = { src: '/img/critters.webp', w: 190, h: 635 };
-// trick: what a shake sets off (tricks.js); feet: a cat, which lands on them. Front to back: the small cats walk in front, so a dog never hides them
+export const SHEET = { src: '/img/critters.webp', w: 190, h: 830 };
+// trick: what a shake sets off (tricks.js); feet: a cat, which lands on them; float: it hovers and sinks slowly (physics.js).
+// Front to back: the small ones walk in front, so a dog never hides them
 export const CAST = [
-  { name: 'Sakura', w: 50, h: 40, y: 385, trick: 'petals', feet: true }, // the smallest: a densely striped tabby
+  { name: 'Sakura', w: 50, h: 40, y: 385, trick: 'petals', feet: true }, // the smallest cat: a densely striped tabby
+  { name: 'Piplup', w: 30, h: 40, y: 470, trick: 'bubbles' },
   { name: 'Kana', w: 50, h: 45, y: 110, trick: 'letters', feet: true }, // the tabby; Hana's twin, the same size
   { name: 'Hana', w: 50, h: 45, y: 155, trick: 'flowers', feet: true }, // the tabby with white patches
+  { name: 'Bulbasaur', w: 50, h: 40, y: 560, trick: 'vines' },
+  { name: 'Mudkip', w: 50, h: 45, y: 425, trick: 'wave' },
   { name: 'Momo', w: 55, h: 50, y: 60, trick: 'peaches', feet: true }, // the female Siamese: four white paws, and white round her neck like a scarf
+  { name: 'Totodile', w: 50, h: 50, y: 510, trick: 'jet' },
   { name: 'Sansão', w: 60, h: 55, y: 200, trick: 'giant', feet: true }, // the male Siamese, the biggest cat: the whole face black
+  { name: 'Toph', w: 30, h: 55, y: 720, trick: 'quake' },
+  { name: 'Steve', w: 30, h: 55, y: 775, trick: 'blocks' },
+  { name: 'Creeper', w: 45, h: 60, y: 660, trick: 'blast' },
   { name: 'Yuki', w: 70, h: 60, y: 0, trick: 'snow' }, // the golden
+  { name: 'Darkrai', w: 60, h: 60, y: 600, trick: 'night', float: true },
   { name: 'Hana', w: 95, h: 65, y: 255, trick: 'splash' }, // the black Labrador, bigger than the golden; she shares the cat's name
   { name: 'Ryo', w: 85, h: 65, y: 320, trick: 'coins' }, // the Akita
-  { name: 'Toph', w: 35, h: 55, y: 425, trick: 'quake' },
-  { name: 'Bulbasaur', w: 50, h: 40, y: 480, trick: 'vines' },
-  { name: 'Steve', w: 30, h: 55, y: 520, trick: 'blocks' },
-  { name: 'Creeper', w: 30, h: 60, y: 575, trick: 'blast' },
 ];
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -31,7 +36,7 @@ export function initCritters(container) {
   const walkers = CAST.map((s) => {
     const speed = Math.random() < 0.5 ? 20 : 30; // px a second: a pixel every 3 or 2 frames of a 60 Hz screen, so the steps are even
     const el = document.createElement('div');
-    el.className = 'critter';
+    el.className = s.float ? 'critter float' : 'critter';
     el.style.cssText = `width:${px(s.w)};height:${px(s.h)};--stride:${(16 / speed).toFixed(2)}s`;
     for (const x of [0, -s.w]) { // the two walk frames, one over the other
       const frame = document.createElement('i');
@@ -40,7 +45,7 @@ export function initCritters(container) {
     }
     container.prepend(el); // the first in the cast walks in front
     const w = el.offsetWidth, h = el.offsetHeight;
-    return { el, name: s.name, trick: s.trick, feet: s.feet, w, h, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false, busy: false };
+    return { el, name: s.name, trick: s.trick, feet: s.feet, float: s.float, w, h, speed, x: snap(rand(0, Math.max(0, innerWidth - w))), dir: Math.random() < 0.5 ? 1 : -1, walk: null, timer: 0, held: false, due: false, air: false, busy: false };
   });
 
   // each stretch of a walk is one Web Animation of transform, which the compositor runs off the main thread. JS only picks the
@@ -133,7 +138,7 @@ export function initCritters(container) {
   }
   function fly(c, from, v) {
     if (named === c) show(null);
-    const floor = ground(), frames = flight({ ...from, w: c.w, h: c.h, feet: c.feet }, v, { width: innerWidth, floor }), last = frames.at(-1);
+    const floor = ground(), frames = flight({ ...from, w: c.w, h: c.h, feet: c.feet, float: c.float }, v, { width: innerWidth, floor }), last = frames.at(-1);
     c.x = snap(last.x - c.w / 2);
     last.x = c.x + c.w / 2;
     play(c, frames.map((f) => ({ transform: inAir(c, f, floor) })), (frames.length - 1) * 1000 / 60);
