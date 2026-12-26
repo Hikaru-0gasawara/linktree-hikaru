@@ -65,8 +65,12 @@ export function initReveal(track, calm) {
 
   // layout, measured when it changes, never inside a frame; offsets, which the motion's own transforms do not touch
   let view = 0, max = 0, edge = 0, jump = true, raf = 0, last = 0, resting = false, rest = 0;
+  // inside a scroller, a lazy picture waits until it shows: ask ahead, the first two before the critters' sheets
+  const fetchPictures = (some) => some.forEach(({ el }) => el.querySelectorAll('[loading=lazy]').forEach((img) => { img.loading = 'eager'; }));
+  if (!root.classList.contains('tcg')) fetchPictures(framed.slice(0, 3));
   function measure() {
     if (root.classList.contains('tcg')) return;
+    fetchPictures(framed);
     view = track.clientHeight;
     max = track.scrollHeight - view;
     for (const p of parts) { p.top = p.card.offsetTop + p.el.offsetTop; p.h = p.el.offsetHeight; }
