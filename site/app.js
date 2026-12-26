@@ -116,9 +116,9 @@ const glideTo = initGlide(track, calm);
 labelRail = initGutter(track, document.querySelector('.rail'), document.querySelector('.drift'), calm, glideTo);
 apply(current);
 setMode(root.classList.contains('tcg'));
-initCritters(crittersEl); // once, for both modes
 const deck = initDeck(track);
 initReveal(track, calm);
+initCritters(crittersEl); // once, for both modes; after the page, whose first pictures come before their sheets
 // the turn ripples through the pile, from the current card outwards
 const turnAll = () => deck.controllers.forEach((c, i) => c.turnTo(deckFace(), Math.abs(i - deck.current()) * 45));
 // Flip and Reset act on the focused card, otherwise on the whole deck
