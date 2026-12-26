@@ -24,14 +24,19 @@ export function pendulum(hx, hy) {
 }
 
 // the whole flight, one frame every 1/60 s, until the critter is on its feet: gravity, the window's edges, bounces that cost speed
-// and turn some of it into roll, then a slide while it gets up. `feet`: a cat, which rights itself on the way down
-export function flight({ x, y, a, w, h, feet = false }, { vx, vy, va }, { width, floor }) {
+// and turn some of it into roll, then a slide while it gets up. `feet`: a cat, which rights itself on the way down. `float`: it
+// hardly weighs anything, so the air slows the throw, turns it upright and lets it sink gently
+export function flight({ x, y, a, w, h, feet = false, float = false }, { vx, vy, va }, { width, floor }) {
   const frames = [{ x, y, a }], upright = () => Math.round(a / 360) * 360;
   let down = false;
-  for (let i = 0; i < 480; i++) {
+  for (let i = 0; i < 900; i++) {
     if (down) {
-      vx -= Math.sign(vx) * Math.min(Math.abs(vx), 1500 * DT);
+      vx -= Math.sign(vx) * Math.min(Math.abs(vx), (float ? 300 : 1500) * DT);
       va += ((upright() - a) * 150 - va * 20) * DT;
+    } else if (float) {
+      vx -= vx * 1.6 * DT;
+      vy += (300 - vy * 2) * DT; // it never sinks faster than 150
+      va += ((upright() - a) * 12 - va * 4) * DT;
     } else {
       vy += G * DT;
       if (feet && vy > 0) va += ((upright() - a) * 130 - va * 14) * DT;

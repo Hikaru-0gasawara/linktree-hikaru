@@ -15,6 +15,7 @@ for s in specs:
     cuts.append(W)
     row = (a[..., 3] > 0).any(1); mid = [y for y in range(H // 2 - 120, H // 2 + 120) if not row[y]]; mid = mid[len(mid) // 2]
     for i, n in enumerate(names.split(',')):
+        if n == '-': continue # a column the page does not use
         name, h = n.split('='); h = int(h); ch = -(-h // 5) * 10; fr = [im.crop((cuts[i], y0, cuts[i + 1], y1)) for y0, y1 in ((0, mid), (mid, H))]
         bx = [f.getbbox() for f in fr]; k = h * 2 / max(b[3] - b[1] for b in bx)
         x0, x1 = min(b[0] for b in bx), max(b[2] for b in bx)
