@@ -23,7 +23,9 @@ runtime dependencies. Live at https://hikaru-card.vercel.app/.
   in Japanese (`scramble.js`).
 - **Critters**: Hikaru's five cats and three dogs, in their real order of size, and four older pixel characters walk along the
   ground in both modes (`critters.js`, `design/critters`). The pointer over one, or a tap, stops it and shows its
-  name; dragged, it comes along, and let go it falls back to the ground.
+  name. Dragged, it hangs from the pointer; let go, it flies off with the hand's speed and spin, bounces off the window's edges
+  and gets up, and the cats land on their feet (`physics.js`). Shaken, each does a trick of its own: snow, coins, vines, an
+  explosion (`tricks.js`).
 - **Accessibility**: real links and buttons, alt text in all three languages for every card image, and reduced-motion support:
   when the system asks for less motion (on Windows, "Animation effects" off), nothing tilts, swings, lifts or glides. The
   language scramble stays, because the letters change in place.
@@ -83,6 +85,8 @@ site/                  everything that is served
   reveal.js / split.js plain-mode scroll motion and letter-by-letter titles
   gutter.js            plain mode on wide screens: the card index and the drifting margins
   critters.js          pixel-art walkers
+  tricks.js            what each walker does when shaken
+  physics.js           how a walker hangs from the hand, flies and lands
   img/  fonts/  resume/
 scripts/               strip-phone.py (résumés), build-mtg-cards.py (Magic cards)
 tests/                 node:test suites, one per module, plus page.test.mjs for the markup

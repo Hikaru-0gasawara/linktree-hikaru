@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHEET, CAST } from '../site/critters.js';
+import { TRICKS, shakeMeter } from '../site/tricks.js';
 
 test('the cast: Hikaru\'s five cats and three dogs, then the older pixel characters', () => {
   assert.deepEqual(CAST.map((c) => c.name), ['Sakura', 'Kana', 'Hana', 'Momo', 'Sansão', 'Yuki', 'Hana', 'Ryo', 'Toph', 'Bulbasaur', 'Steve', 'Creeper']);
@@ -24,4 +25,26 @@ test('the sheet holds every critter, at twice the page size, whole at .8 on a ph
   const f = readFileSync(new URL(`../site${SHEET.src}`, import.meta.url)); // WebP VP8X header: 24-bit width and height, minus one
   assert.equal(f.toString('latin1', 12, 16), 'VP8X');
   assert.deepEqual([f.readUIntLE(24, 3) + 1, f.readUIntLE(27, 3) + 1], [SHEET.w * 2, SHEET.h * 2]);
+});
+
+test('every critter has a trick of its own', () => {
+  assert.deepEqual(CAST.map((c) => c.trick).sort(), Object.keys(TRICKS).sort());
+});
+
+test('shakeMeter: four quick turns are a shake; a carry, a tremble, a slow sway or a whirl is not', () => {
+  const feed = (points) => { const m = shakeMeter(); return points.filter(([x, y, t]) => m(x, y, t)).length; };
+  const swings = (dx, dy, ms, n) => Array.from({ length: n }, (_, i) => [i % 2 ? dx : 0, i % 2 ? dy : 0, i * ms]);
+  const round = (rx, ry, ms) => Array.from({ length: 150 }, (_, i) => [rx * Math.cos(i * 16 / ms * 2 * Math.PI), ry * Math.sin(i * 16 / ms * 2 * Math.PI), i * 16]);
+  assert.equal(feed(swings(60, 0, 90, 6)), 1); // the first swing sets the direction, then four turns
+  assert.equal(feed(swings(0, 60, 90, 6)), 1);
+  assert.equal(feed(swings(45, 45, 90, 6)), 1);
+  assert.equal(feed(swings(60, 0, 90, 5)), 0);
+  assert.equal(feed(swings(12, 0, 90, 30)), 0);
+  assert.equal(feed(swings(60, 0, 400, 30)), 0);
+  assert.equal(feed(Array.from({ length: 50 }, (_, i) => [i * 15, 0, i * 16])), 0);
+  for (const ms of [200, 300, 400]) {
+    assert.equal(feed(round(60, 60, ms)), 0, `a circle in ${ms} ms`);
+    assert.equal(feed(round(60, 35, ms)), 0, `an oval in ${ms} ms`);
+    assert.ok(feed(round(60, 8, ms)) > 0, `a shake that is not quite straight, ${ms} ms`);
+  }
 });
